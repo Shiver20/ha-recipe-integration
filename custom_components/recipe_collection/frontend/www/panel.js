@@ -1,0 +1,459 @@
+import { icon } from "./icons.js";
+import { amountText } from "./ingredients.js";
+import "./recipe-form.js";
+import { findRecipes, illustrate, siteOf } from "./recipes.js";
+import { loadStrings } from "./strings.js";
+import { styles } from "./styles.js";
+import { LitElement, css, html, nothing } from "./vendor/lit-core.min.js";
+
+const API = "recipe_collection/recipes";
+
+const languageOf = (hass) => hass.locale?.language ?? hass.language;
+
+/** Home Assistant replaces `hass` on every state change; only these parts change what the page shows. */
+const looksDifferent = (hass, before) =>
+  !before ||
+  languageOf(hass) !== languageOf(before) ||
+  hass.themes?.darkMode !== before.themes?.darkMode ||
+  hass.dockedSidebar !== before.dockedSidebar;
+
+/** The recipe page: every recipe as a tile, one recipe in full, and the form. */
+class RecipeCollectionPanel extends LitElement {
+  static properties = {
+    hass: { attribute: false, hasChanged: looksDifferent },
+    narrow: { type: Boolean },
+    route: { attribute: false, hasChanged: (route, before) => route?.path !== before?.path },
+    _t: { state: true },
+    _recipes: { state: true },
+    _error: { state: true },
+    _query: { state: true },
+  };
+
+  constructor() {
+    super();
+    this._query = "";
+    this._listScroll = 0;
+  }
+
+  get _view() {
+    const [page, id, action] = (this.route?.path ?? "").split("/").filter(Boolean);
+    if (page === "new") return { name: "form" };
+    if (page === "recipe" && id) return { name: action === "edit" ? "form" : "recipe", id };
+    return { name: "list" };
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this._load();
+  }
+
+  willUpdate(changed) {
+    if (changed.has("hass")) {
+      this.style.colorScheme = this.hass.themes?.darkMode ? "dark" : "light";
+      const language = languageOf(this.hass);
+      if (language !== this._language) {
+        this._language = language;
+        loadStrings(language).then((t) => {
+          if (language === this._language) this._t = t;
+        });
+      }
+      if (!changed.get("hass")) this._load();
+    } else if (changed.has("route") && this._view.name === "list") {
+      this._load();
+    }
+  }
+
+  updated(changed) {
+    if (changed.has("route")) window.scrollTo(0, this._view.name === "list" ? this._listScroll : 0);
+  }
+
+  async _load() {
+    this._error = undefined;
+    try {
+      this._recipes = await this.hass.callWS({ type: `${API}/list` });
+    } catch (error) {
+      this._error = error.message ?? String(error);
+    }
+  }
+
+  async _save(id, fields) {
+    const message = id ? { type: `${API}/update`, recipe_id: id } : { type: `${API}/create` };
+    const saved = await this.hass.callWS({ ...message, recipe: fields });
+    this._recipes = [...this._recipes.filter((recipe) => recipe.id !== saved.id), saved];
+    this._navigate(`/recipe/${saved.id}`, { replace: true });
+  }
+
+  async _remove(id) {
+    await this.hass.callWS({ type: `${API}/delete`, recipe_id: id });
+    this._recipes = this._recipes.filter((recipe) => recipe.id !== id);
+    this._navigate("", { replace: true });
+  }
+
+  _url(path) {
+    return `${this.route?.prefix ?? ""}${path}`;
+  }
+
+  _navigate(path, { replace = false } = {}) {
+    if (this._view.name === "list") this._listScroll = window.scrollY;
+    history[replace ? "replaceState" : "pushState"](null, "", this._url(path));
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
+  }
+
+  _link(path) {
+    return (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this._navigate(path);
+    };
+  }
+
+  render() {
+    const t = this._t;
+    if (!t) return nothing;
+    if (this._error && !this._recipes) {
+      return this._message(t("load_failed"), this._error, html`<button @click=${this._load}>${t("retry")}</button>`);
+    }
+    if (!this._recipes) return html`<p class="message muted" role="status">${t("loading")}</p>`;
+
+    const { name, id } = this._view;
+    const recipe = id && this._recipes.find((candidate) => candidate.id === id);
+    if (id && !recipe) return this._message(t("not_found"), "", this._backLink(t("back")));
+    if (name === "list") return this._list();
+    if (name === "recipe") return this._recipe(recipe);
+    return html`<recipe-collection-form
+      .recipe=${recipe}
+      .t=${t}
+      .language=${this._language}
+      .onSave=${(fields) => this._save(id, fields)}
+      .onDelete=${() => this._remove(id)}
+      .onClose=${() => this._navigate(id ? `/recipe/${id}` : "", { replace: true })}
+    ></recipe-collection-form>`;
+  }
+
+  _message(title, detail, action) {
+    return html`<div class="message" role="status">
+      <h1>${title}</h1>
+      ${detail ? html`<p class="muted">${detail}</p>` : nothing} ${action}
+    </div>`;
+  }
+
+  _backLink(label) {
+    return html`<a class="button" href=${this._url("")} @click=${this._link("")}>${label}</a>`;
+  }
+
+  _newLink() {
+    return html`<a class="button primary" href=${this._url("/new")} @click=${this._link("/new")}>
+      ${icon("plus")}${this._t("new")}
+    </a>`;
+  }
+
+  _list() {
+    const t = this._t;
+    const found = findRecipes(this._recipes, this._query, this._language);
+    return html`
+      <header>
+        ${
+          this.narrow || this.hass.dockedSidebar === "always_hidden"
+            ? html`<button class="round" aria-label=${t("menu")} @click=${this._toggleMenu}>${icon("menu")}</button>`
+            : nothing
+        }
+        <h1>${t("sidebar_title")}</h1>
+        ${this._newLink()}
+      </header>
+      <main>
+        ${
+          this._recipes.length
+            ? html`<div class="search">
+                  ${icon("magnify")}
+                  <input
+                    type="search"
+                    aria-label=${t("search")}
+                    placeholder=${t("search")}
+                    enterkeyhint="search"
+                    .value=${this._query}
+                    @input=${(event) => (this._query = event.target.value)}
+                  />
+                </div>
+                ${
+                  found.length
+                    ? html`<ul class="tiles">
+                        ${found.map((recipe) => html`<li>${this._tile(recipe)}</li>`)}
+                      </ul>`
+                    : html`<p class="message muted" role="status">${t("no_match", { query: this._query })}</p>`
+                }`
+            : this._message(t("empty"), t("empty_hint"), nothing)
+        }
+      </main>
+    `;
+  }
+
+  _tile(recipe) {
+    const { icon: name, color } = illustrate(recipe);
+    const path = `/recipe/${recipe.id}`;
+    return html`<a class="tile" href=${this._url(path)} @click=${this._link(path)}>
+      <span class="picture" style="--dish: ${color}">${icon(name)}</span>
+      <span class="caption">
+        <strong>${recipe.titel}</strong>
+        ${
+          recipe.zeit_minuten
+            ? html`<span class="muted">${this._t("minutes", { count: recipe.zeit_minuten })}</span>`
+            : nothing
+        }
+      </span>
+    </a>`;
+  }
+
+  _recipe(recipe) {
+    const t = this._t;
+    const { icon: name, color } = illustrate(recipe);
+    const edit = `/recipe/${recipe.id}/edit`;
+    return html`<article>
+      <div class="picture" style="--dish: ${color}">
+        <a class="button round back" aria-label=${t("back")} href=${this._url("")} @click=${this._link("")}>
+          ${icon("arrowLeft")}
+        </a>
+        ${icon(name)}
+      </div>
+      <div class="title">
+        <div>
+          <h1>${recipe.titel}</h1>
+          ${this._facts(recipe)}
+        </div>
+        <a class="button round" aria-label=${t("edit")} href=${this._url(edit)} @click=${this._link(edit)}>
+          ${icon("pencil")}
+        </a>
+      </div>
+      ${recipe.beschreibung ? html`<p class="description">${recipe.beschreibung}</p>` : nothing}
+      <div class="columns">
+        ${
+          recipe.zutaten.length
+            ? html`<section>
+                <div class="heading">
+                  <h2>${t("ingredients")}</h2>
+                  ${recipe.portionen ? html`<span>${t("portions_count", { count: recipe.portionen })}</span>` : nothing}
+                </div>
+                <ul class="ingredients">
+                  ${recipe.zutaten.map((ingredient) => this._ingredient(ingredient))}
+                </ul>
+              </section>`
+            : nothing
+        }
+        ${
+          recipe.schritte.length
+            ? html`<section>
+                <h2>${t("steps")}</h2>
+                <ol>
+                  ${recipe.schritte.map((step) => html`<li>${step}</li>`)}
+                </ol>
+              </section>`
+            : nothing
+        }
+      </div>
+    </article>`;
+  }
+
+  _facts(recipe) {
+    const t = this._t;
+    const facts = [];
+    if (recipe.zeit_minuten) facts.push(t("minutes", { count: recipe.zeit_minuten }));
+    if (recipe.portionen && !recipe.zutaten.length) facts.push(t("portions_count", { count: recipe.portionen }));
+    if (recipe.quelle_url) {
+      const link = html`<a href=${recipe.quelle_url} target="_blank" rel="noopener noreferrer"
+        >${siteOf(recipe.quelle_url)}</a
+      >`;
+      facts.push(html`${t("source")}: ${link}`);
+    }
+    return html`<p class="muted">${facts.map((fact, index) => html`${index ? " · " : ""}${fact}`)}</p>`;
+  }
+
+  _ingredient(ingredient) {
+    return ingredient.name
+      ? html`<li><span>${ingredient.name}</span><strong>${amountText(ingredient, this._language)}</strong></li>`
+      : html`<li><span>${ingredient.originaltext}</span></li>`;
+  }
+
+  _toggleMenu() {
+    this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
+  }
+
+  static styles = [
+    styles,
+    css`
+      :host {
+        display: block;
+        min-height: 100%;
+        background: var(--primary-background-color);
+        container-type: inline-size;
+      }
+      header,
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 72px;
+      }
+      header h1 {
+        flex: 1;
+      }
+      main {
+        display: grid;
+        gap: 16px;
+        padding-bottom: 32px;
+      }
+      .search {
+        position: relative;
+      }
+      .search .icon {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        color: var(--secondary-text-color);
+        pointer-events: none;
+      }
+      .search input {
+        padding-left: 44px;
+      }
+      ul,
+      ol {
+        list-style: none;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 12px;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        border: 1px solid var(--divider-color);
+        border-radius: 14px;
+        background: var(--card-background-color);
+        text-decoration: none;
+      }
+      .picture {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 96px;
+        background: color-mix(in srgb, var(--dish) 20%, var(--card-background-color));
+        color: color-mix(in srgb, var(--dish) 82%, var(--primary-text-color));
+      }
+      .picture > .icon {
+        width: 34px;
+        height: 34px;
+      }
+      .caption {
+        display: grid;
+        padding: 10px 12px 12px;
+      }
+      .caption strong {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      .caption .muted {
+        font-size: 14px;
+      }
+      article {
+        max-width: 960px;
+        margin: 0 auto;
+        padding-bottom: 40px;
+      }
+      article > .picture {
+        height: 150px;
+      }
+      article > .picture > .icon {
+        width: 56px;
+        height: 56px;
+      }
+      .back {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+      }
+      .title {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 16px 0;
+      }
+      .description {
+        padding: 12px 16px 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      .columns {
+        display: grid;
+        gap: 32px;
+        padding: 24px 16px 0;
+        overflow-wrap: anywhere;
+      }
+      .heading,
+      .ingredients li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .ingredients li {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--divider-color);
+      }
+      .ingredients strong {
+        max-width: 50%;
+        font-weight: 600;
+        text-align: end;
+      }
+      ol {
+        counter-reset: step;
+      }
+      ol li {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        padding: 10px 0;
+        counter-increment: step;
+      }
+      ol li::before {
+        content: counter(step) ".";
+        color: var(--secondary-text-color);
+        font-weight: 600;
+      }
+      .message {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        padding: 64px 24px;
+        text-align: center;
+      }
+      @container (min-width: 700px) {
+        .tiles {
+          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+          gap: 16px;
+        }
+        article {
+          padding: 24px 16px 40px;
+        }
+        article > .picture {
+          height: 200px;
+          border-radius: 14px;
+        }
+        .columns:has(section + section) {
+          grid-template-columns: 2fr 3fr;
+          gap: 48px;
+        }
+      }
+    `,
+  ];
+}
+
+customElements.define("recipe-collection-panel", RecipeCollectionPanel);

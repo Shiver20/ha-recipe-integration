@@ -29,6 +29,11 @@ touch. See [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
 - **Class prefix:** `RecipeCollection`
 - **Repository:** Shiver20/ha-recipe-integration
 
+**Read [`docs/PLAN.md`](docs/PLAN.md) at the start of every session, before proposing or changing anything.** It is the
+developer's plan, in German: scope of version 1, settled decisions, data model, stages and open questions. Work on the
+current stage only, do not reopen a decision it lists, and ask before building anything it leaves out or leaves open.
+Tick a step off only once it is verified.
+
 ## Where the rules live
 
 Instruction files load automatically for the file you are touching in **GitHub Copilot and VS Code** (via `applyTo`)
@@ -161,10 +166,18 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)
+- `frontend/` — registration of the sidebar panel and its JavaScript, with a vendored Lit and no build step
 - `logic/` — data model and computation, without `homeassistant` (only when the integration computes)
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations
+- `storage/` — the recipes in Home Assistant's `Store`, saved on every change, and the image files
 - `utils/` — integration-wide utilities
+- `web_api/` — WebSocket commands and the image view; every logged-in user may edit, images never without a login
+
+This is a local collection, not a polled device: `web_api/` → `storage/` → `logic/`, and the panel reaches recipes only
+through `web_api/`. `api/` is for fetching recipe pages, and a coordinator exists only once there are entities.
+
+Source: docs/development/decisions/20261224-local-collection-layout.md
 
 Top-level modules beside these: `config_flow.py` (only a discovery shim; the real flow lives in
 `config_flow_handler/`), `diagnostics.py`, `repairs.py`, and — when the integration provides them — `trigger.py` /

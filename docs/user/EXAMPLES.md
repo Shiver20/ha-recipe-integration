@@ -1,159 +1,30 @@
 # Examples
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Recipe Collection custom integration.
+## Ingredients
 
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
+Amount and unit are optional. An ingredient only needs a name.
 
-## Automations
+| Amount  | Unit       | Ingredient      | Shown as                      |
+| ------- | ---------- | --------------- | ----------------------------- |
+| `400`   | `g`        | Spaghetti       | Spaghetti, **400 g**          |
+| `4`     |            | Eggs            | Eggs, **4**                   |
+| `1.5`   | `cups`     | Flour           | Flour, **1.5 cups**           |
+| `1 1/2` | `tsp`      | Baking powder   | Baking powder, **1.5 tsp**    |
+| `½`     | `l`        | Milk            | Milk, **0.5 l**               |
+|         | `to taste` | Salt and pepper | Salt and pepper, **to taste** |
 
-### Notify when a sensor exceeds a threshold
+You can write decimals with a point or a comma. Ranges such as `2-3` are not an amount, so write them as part of the name.
 
-```yaml
-automation:
-  - alias: "Alert when sensor is high"
-    trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
-    action:
-      - action: notify.notify
-        data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
+## Preparation
+
+Write one step per line. The page numbers the steps for you and ignores empty lines.
+
+```text
+Cook the spaghetti in salted water.
+Fry the bacon until it is crisp.
+Mix everything and serve right away.
 ```
 
-### Turn on a switch when connectivity is lost
+## Search
 
-```yaml
-automation:
-  - alias: "React to connectivity loss"
-    trigger:
-      - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
-    action:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.device_name_switch
-```
-
-### Call a service action on schedule
-
-```yaml
-automation:
-  - alias: "Refresh the data every morning"
-    trigger:
-      - trigger: time
-        at: "03:00:00"
-    action:
-      - action: recipe_collection.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-### Use a blueprint for threshold alerts
-
-Save this as a blueprint file and import it in Home Assistant:
-
-```yaml
-blueprint:
-  name: Recipe Collection — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: recipe_collection
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
-    data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
-```
-
-## Dashboard Cards
-
-### Sensor value card
-
-```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
-```
-
-### Device summary — entities card
-
-```yaml
-type: entities
-title: My Device
-entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
-```
-
-### Status badge — multiple entities
-
-```yaml
-type: glance
-title: Device Status
-entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
-```
-
-### History graph
-
-```yaml
-type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
-hours_to_show: 24
-```
-
-## Related Documentation
-
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/Shiver20/ha-recipe-integration/issues) - Report problems
+The search finds words in titles and ingredients. With several words, a recipe has to contain all of them: `soup pumpkin` finds a soup with pumpkin. Accents and capital letters make no difference.

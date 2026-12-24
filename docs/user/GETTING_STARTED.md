@@ -1,185 +1,64 @@
-# Getting Started with Recipe Collection
+# Getting started with Recipe Collection
 
-This guide will help you install and set up the Recipe Collection custom integration for Home Assistant.
+Recipe Collection adds a page for your own recipes to the Home Assistant sidebar.
 
 ## Prerequisites
 
-- Home Assistant 2026.12.0 or newer
-- Network connectivity to [external service/device]
+- Home Assistant 2026.12 or newer
+
+You need no account, no device, and no internet connection.
 
 ## Installation
 
-### Via the Marketplace (recommended)
+### From the Marketplace
 
-1. Go to **Settings** → **Marketplace**
-2. Add this repository as a custom repository: `https://github.com/Shiver20/ha-recipe-integration`, category "Integration". The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
-3. Open "Recipe Collection" and click "Download"
+1. Go to **Settings** > **Marketplace**.
+2. Add `https://github.com/Shiver20/ha-recipe-integration` as a custom repository of the category **Integration**. The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
+3. Open **Recipe Collection** and select **Download**.
 
-A restart is not needed for the first installation; updates and removal ask for one.
+### Manually
 
-An installation made through HACS earlier carries over to the Marketplace on its own.
+1. Download `recipe_collection.zip` from the [latest release](https://github.com/Shiver20/ha-recipe-integration/releases).
+2. Unpack it into a new folder `custom_components/recipe_collection/` in your Home Assistant configuration directory. Its files are at the root of the archive.
+3. Restart Home Assistant.
 
-### Manual Installation
+## Set up the integration
 
-1. Download `recipe_collection.zip` from the [latest release](https://github.com/Shiver20/ha-recipe-integration/releases)
-2. Unpack it into a new folder `custom_components/recipe_collection/` in your Home Assistant configuration directory; its files are at the root of the archive
-3. Restart Home Assistant
+1. Go to **Settings** > **Devices & services**.
+2. Select **Add integration** and search for **Recipe Collection**.
+3. Confirm the dialog.
 
-## Initial Setup
+The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assistant is set to German.
 
-After installation, add the integration:
+## Add your first recipe
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Recipe Collection"
-4. Follow the configuration steps:
+1. Open **Recipes** in the sidebar and select **New**.
+2. Enter a title. Everything else is optional.
+3. Enter amount, unit, and name for each ingredient. The Enter key takes you to the next field, and after the name it adds another ingredient.
+4. Write the preparation with one step per line.
+5. Select **Save**.
 
-### Step 1: Connection Information
+[EXAMPLES.md](./EXAMPLES.md) shows which amounts the form understands.
 
-Enter the required connection details:
+## Removing the integration
 
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
+1. Go to **Settings** > **Devices & services** > **Recipe Collection**.
+2. Open the three-dot menu and select **Delete**.
 
-Click **Submit** to test the connection.
-
-### Step 2: Configuration Options
-
-Configure optional settings:
-
-- **Name:** Friendly name for this integration instance
-
-Click **Submit** to complete setup.
-
-## What Gets Created
-
-After successful setup, the integration creates:
-
-### Devices
-
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
-
-### Entities
-
-The following entities are automatically created:
-
-#### Sensors
-
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
-
-#### Binary Sensors
-
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
-
-#### Switches
-
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
-
-#### Other Platforms
-
-Additional entities may be created depending on your device capabilities.
-
-## First Steps
-
-### Dashboard Cards
-
-Add entities to your dashboard:
-
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Recipe Collection"
-
-Example entities card:
-
-```yaml
-type: entities
-title: Recipe Collection
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
-
-### Automations
-
-Use the integration in automations:
-
-**Example - Trigger on sensor change:**
-
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
-
-**Example - Control switch based on time:**
-
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
+Your recipes stay in the file `.storage/recipe_collection.recipes` in your configuration directory. If you add the integration again, they come back.
 
 ## Troubleshooting
 
-### Connection Failed
+### The page is missing from the sidebar
 
-If setup fails with connection errors:
+- Check under **Settings** > **Devices & services** that **Recipe Collection** is set up.
+- Reload the browser. In the companion app, close the app and open it again.
+- Check that you have not hidden the page in your own sidebar.
 
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
+### A recipe is not saved
 
-### Entities Not Updating
+The form keeps what you entered and shows the reason. Check the connection to Home Assistant and select **Save** again.
 
-If entities show "Unavailable" or don't update:
+### Report a problem
 
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
-
-### Debug Logging
-
-Enable debug logging to troubleshoot issues:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.recipe_collection: debug
-```
-
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
-
-## Next Steps
-
-- See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
-- See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/Shiver20/ha-recipe-integration/issues)
-
-## Support
-
-For help and discussion:
-
-- [GitHub Discussions](https://github.com/Shiver20/ha-recipe-integration/discussions)
-- [Home Assistant Community Forum](https://community.home-assistant.io/)
+Download the diagnostics from the three-dot menu of the integration and attach them to an [issue](https://github.com/Shiver20/ha-recipe-integration/issues). They contain versions and the number of your recipes, but not the recipes themselves.

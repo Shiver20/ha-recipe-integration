@@ -1,10 +1,11 @@
 @AGENTS.md
+@docs/PLAN.md
 
 # Claude Code Instructions
 
-Claude Code reads `CLAUDE.md`, not `AGENTS.md`, so the import above is what loads the shared instruction file every
-agent in this repository uses. Everything else — project identity, architecture, workflow rules, validation — lives
-there and is not repeated here.
+Claude Code reads `CLAUDE.md`, not `AGENTS.md`, so the first import above is what loads the shared instruction file
+every agent in this repository uses. The second loads the developer's plan. Everything else — project identity,
+architecture, workflow rules, validation — lives in `AGENTS.md` and is not repeated here.
 
 ## How the pieces reach Claude Code
 

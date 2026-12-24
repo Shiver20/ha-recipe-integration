@@ -1,5 +1,5 @@
 """
-Custom integration to integrate recipe_collection with Home Assistant.
+Recipe Collection keeps recipes in Home Assistant and offers them to its own page.
 
 For more details about this integration, please refer to:
 https://github.com/Shiver20/ha-recipe-integration
@@ -7,74 +7,42 @@ https://github.com/Shiver20/ha-recipe-integration
 
 from typing import TYPE_CHECKING
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import homeassistant.helpers.config_validation as cv
-from homeassistant.loader import async_get_loaded_integration
 
-from .api import RecipeCollectionApiClient
 from .const import DOMAIN
-from .coordinator import RecipeCollectionDataUpdateCoordinator
-from .data import RecipeCollectionData
-from .service_actions import async_setup_services
+from .frontend import async_register_files, async_register_page
+from .storage import RecipeCollectionStorage
+from .web_api import async_register_commands
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .data import RecipeCollectionConfigEntry
-
-PLATFORMS: list[Platform] = [
-    Platform.BINARY_SENSOR,
-    Platform.BUTTON,
-    Platform.FAN,
-    Platform.NUMBER,
-    Platform.SELECT,
-    Platform.SENSOR,
-    Platform.SWITCH,
-]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """
-    Register the service actions.
+    Register the WebSocket commands and the page's files, which Home Assistant cannot unregister again.
 
     Returns:
-        True once the actions are registered.
+        True once both are registered.
 
     """
-    async_setup_services(hass)
+    async_register_commands(hass)
+    await async_register_files(hass)
     return True
 
 
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: RecipeCollectionConfigEntry,
-) -> None:
-    """Set up a config entry: fetch the first data, then forward every platform."""
-    client = RecipeCollectionApiClient(
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
-        session=async_get_clientsession(hass),
-    )
-
-    coordinator = RecipeCollectionDataUpdateCoordinator(hass, entry)
-
-    entry.runtime_data = RecipeCollectionData(
-        client=client,
-        integration=async_get_loaded_integration(hass, entry.domain),
-        coordinator=coordinator,
-    )
-
-    await coordinator.async_config_entry_first_refresh()
-
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+async def async_setup_entry(hass: HomeAssistant, entry: RecipeCollectionConfigEntry) -> None:
+    """Load the stored recipes and show the page."""
+    storage = RecipeCollectionStorage(hass)
+    await storage.async_load()
+    entry.runtime_data = storage
+    await async_register_page(hass, entry)
 
 
-async def async_unload_entry(
-    hass: HomeAssistant,
-    entry: RecipeCollectionConfigEntry,
-) -> None:
-    """Unload a config entry."""
-    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+async def async_unload_entry(hass: HomeAssistant, entry: RecipeCollectionConfigEntry) -> None:
+    """Unload a config entry; every change is already on disk."""

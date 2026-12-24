@@ -7,7 +7,9 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-None yet.
+| Record                                                                  | Decision                                                                 | Rule        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------- |
+| [20261224-local-collection-layout](20261224-local-collection-layout.md) | Lay the integration out as a local collection instead of a polled device | `AGENTS.md` |
 
 ## History
 

@@ -1,27 +1,11 @@
-"""
-Runtime data types for recipe_collection.
+"""Runtime data types for recipe_collection."""
 
-Access pattern: entry.runtime_data.client / entry.runtime_data.coordinator
-"""
-
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.loader import Integration
 
-    from .api import RecipeCollectionApiClient
-    from .coordinator import RecipeCollectionDataUpdateCoordinator
+    from .storage import RecipeCollectionStorage
 
 
-type RecipeCollectionConfigEntry = ConfigEntry[RecipeCollectionData]
-
-
-@dataclass
-class RecipeCollectionData:
-    """Runtime data stored on the config entry after a successful setup."""
-
-    client: RecipeCollectionApiClient
-    coordinator: RecipeCollectionDataUpdateCoordinator
-    integration: Integration
+type RecipeCollectionConfigEntry = ConfigEntry[RecipeCollectionStorage]
