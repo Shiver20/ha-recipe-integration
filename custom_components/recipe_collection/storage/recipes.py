@@ -1,4 +1,4 @@
-"""The recipes in Home Assistant's Store."""
+"""The recipes in Home Assistant's Store, and which photo belongs to which."""
 
 from typing import TYPE_CHECKING, Any
 
@@ -8,6 +8,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.ulid import ulid_now
+
+from .images import RecipeCollectionImages
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -37,6 +39,7 @@ class RecipeCollectionStorage:
         """Prepare the store; async_load() reads it."""
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, atomic_writes=True)
         self._recipes: dict[str, Recipe] = {}
+        self.images = RecipeCollectionImages(hass)
 
     @property
     def recipes(self) -> list[Recipe]:
@@ -103,16 +106,49 @@ class RecipeCollectionStorage:
         await self._async_save()
         return recipe
 
+    async def async_set_image(self, recipe_id: str, data: bytes | None) -> Recipe:
+        """
+        Replace the photo of a recipe, or remove it.
+
+        Args:
+            recipe_id: The recipe to change.
+            data: The image file, or None to have no photo.
+
+        Returns:
+            The stored recipe.
+
+        Raises:
+            RecipeNotFoundError: If there is no such recipe.
+            ImageError: If the photo cannot be read or written; the recipe then keeps the one it has.
+
+        """
+        self.get(recipe_id)
+        image_id = await self.images.async_add(data) if data is not None else None
+        try:
+            # Looked up again, because another request may have changed the recipe during the conversion.
+            old = self.get(recipe_id).bild
+            recipe = await self.async_update(recipe_id, {"bild": image_id})
+        except RecipeNotFoundError:
+            if image_id:
+                await self.images.async_delete(image_id)
+            raise
+        if old:
+            await self.images.async_delete(old)
+        return recipe
+
     async def async_delete(self, recipe_id: str) -> None:
         """
-        Delete a recipe.
+        Delete a recipe and its photo.
 
         Raises:
             RecipeNotFoundError: If there is no such recipe.
 
         """
-        del self._recipes[self.get(recipe_id).id]
+        recipe = self.get(recipe_id)
+        del self._recipes[recipe_id]
         await self._async_save()
+        if recipe.bild:
+            await self.images.async_delete(recipe.bild)
 
     async def _async_save(self) -> None:
         """Write every recipe to disk."""

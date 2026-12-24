@@ -33,7 +33,7 @@ The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assist
 ## Add your first recipe
 
 1. Open **Recipes** in the sidebar and select **New**.
-2. Enter a title. Everything else is optional.
+2. Enter a title. Everything else, such as a photo, is optional.
 3. Enter amount, unit, and name for each ingredient. The Enter key takes you to the next field, and after the name it adds another ingredient.
 4. Write the preparation with one step per line.
 5. Select **Save**.
@@ -45,7 +45,7 @@ The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assist
 1. Go to **Settings** > **Devices & services** > **Recipe Collection**.
 2. Open the three-dot menu and select **Delete**.
 
-Your recipes stay in the file `.storage/recipe_collection.recipes` in your configuration directory. If you add the integration again, they come back.
+Your recipes stay in the file `.storage/recipe_collection.recipes` and your photos in the folder `recipe_collection/images`, both in your configuration directory. If you add the integration again, they come back.
 
 ## Troubleshooting
 
@@ -62,6 +62,10 @@ The form keeps what you entered and shows the reason. Check the connection to Ho
 ### The page looks unchanged after an update
 
 A page that was open during the update keeps its old version. Reload the browser, or close and reopen the companion app.
+
+### A photo cannot be opened
+
+The form accepts every format your browser can show. Photos in the HEIC format of an iPhone usually open only on Apple devices. On other devices, choose a JPEG, PNG, or WebP file.
 
 ### Ingredients do not arrive on the shopping list
 

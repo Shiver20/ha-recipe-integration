@@ -1,6 +1,7 @@
 import { define } from "./define.js";
 import { icon } from "./icons.js";
 import "./ingredient-list.js";
+import { photoKeeper } from "./photo.js";
 import "./recipe-form.js";
 import { findRecipes, illustrate, siteOf } from "./recipes.js";
 import { loadStrings } from "./strings.js";
@@ -36,6 +37,7 @@ class RecipeCollectionPanel extends LitElement {
     super();
     this._query = "";
     this._listScroll = 0;
+    this._keepPhoto = photoKeeper();
   }
 
   get _view() {
@@ -74,7 +76,7 @@ class RecipeCollectionPanel extends LitElement {
     this._error = undefined;
     this._loadShoppingList();
     try {
-      this._recipes = await this.hass.callWS({ type: `${API}/list` });
+      this._recipes = (await this.hass.callWS({ type: `${API}/list` })).map(this._keepPhoto);
     } catch (error) {
       this._error = error.message ?? String(error);
     }
@@ -92,8 +94,22 @@ class RecipeCollectionPanel extends LitElement {
   async _save(id, fields) {
     const message = id ? { type: `${API}/update`, recipe_id: id } : { type: `${API}/create` };
     const saved = await this.hass.callWS({ ...message, recipe: fields });
-    this._recipes = [...this._recipes.filter((recipe) => recipe.id !== saved.id), saved];
-    this._navigate(`/recipe/${saved.id}`, { replace: true });
+    this._replace(saved);
+    return saved;
+  }
+
+  async _savePhoto(id, photo) {
+    const response = await this.hass.fetchWithAuth(`/api/recipe_collection/recipes/${id}/photo`, {
+      method: photo ? "POST" : "DELETE",
+      body: photo,
+    });
+    const answer = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(answer.message ?? `HTTP ${response.status}`);
+    this._replace(answer);
+  }
+
+  _replace(saved) {
+    this._recipes = [...this._recipes.filter((recipe) => recipe.id !== saved.id), this._keepPhoto(saved)];
   }
 
   async _remove(id) {
@@ -138,7 +154,9 @@ class RecipeCollectionPanel extends LitElement {
       .recipe=${recipe}
       .t=${t}
       .language=${this._language}
-      .onSave=${(fields) => this._save(id, fields)}
+      .onSave=${(savedId, fields) => this._save(savedId, fields)}
+      .onSavePhoto=${(savedId, photo) => this._savePhoto(savedId, photo)}
+      .onDone=${(savedId) => this._navigate(`/recipe/${savedId}`, { replace: true })}
       .onDelete=${() => this._remove(id)}
       .onClose=${() => this._navigate(id ? `/recipe/${id}` : "", { replace: true })}
     ></recipe-collection-form>`;
@@ -202,10 +220,9 @@ class RecipeCollectionPanel extends LitElement {
   }
 
   _tile(recipe) {
-    const { icon: name, color } = illustrate(recipe);
     const path = `/recipe/${recipe.id}`;
     return html`<a class="tile" href=${this._url(path)} @click=${this._link(path)}>
-      <span class="picture" style="--dish: ${color}">${icon(name)}</span>
+      ${this._picture(recipe, "tile")}
       <span class="caption">
         <strong>${recipe.titel}</strong>
         ${
@@ -219,14 +236,13 @@ class RecipeCollectionPanel extends LitElement {
 
   _recipe(recipe) {
     const t = this._t;
-    const { icon: name, color } = illustrate(recipe);
     const edit = `/recipe/${recipe.id}/edit`;
     return html`<article>
-      <div class="picture" style="--dish: ${color}">
+      <div class="top">
+        ${this._picture(recipe, "full")}
         <a class="button round back" aria-label=${t("back")} href=${this._url("")} @click=${this._link("")}>
           ${icon("arrowLeft")}
         </a>
-        ${icon(name)}
       </div>
       <div class="title">
         <div>
@@ -263,6 +279,26 @@ class RecipeCollectionPanel extends LitElement {
         }
       </div>
     </article>`;
+  }
+
+  /** The photo covers the icon, which shows again when the photo cannot be loaded. */
+  _picture(recipe, size) {
+    const { icon: name, color } = illustrate(recipe);
+    return html`<span class="picture ${recipe.bild_urls ? "photo" : ""}" style="--dish: ${color}">
+      ${icon(name)}
+      ${
+        recipe.bild_urls
+          ? html`<img
+              src=${recipe.bild_urls[size]}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              @load=${(event) => (event.target.hidden = false)}
+              @error=${(event) => (event.target.hidden = true)}
+            />`
+          : nothing
+      }
+    </span>`;
   }
 
   _facts(recipe) {
@@ -352,6 +388,13 @@ class RecipeCollectionPanel extends LitElement {
         background: color-mix(in srgb, var(--dish) 20%, var(--card-background-color));
         color: color-mix(in srgb, var(--dish) 82%, var(--primary-text-color));
       }
+      .picture img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
       .picture > .icon {
         width: 34px;
         height: 34px;
@@ -373,10 +416,17 @@ class RecipeCollectionPanel extends LitElement {
         margin: 0 auto;
         padding-bottom: 40px;
       }
-      article > .picture {
-        height: 150px;
+      .top {
+        position: relative;
       }
-      article > .picture > .icon {
+      .top .picture {
+        height: 150px;
+        overflow: hidden;
+      }
+      .top .photo {
+        height: 240px;
+      }
+      .top .picture > .icon {
         width: 56px;
         height: 56px;
       }
@@ -439,9 +489,12 @@ class RecipeCollectionPanel extends LitElement {
         article {
           padding: 24px 16px 40px;
         }
-        article > .picture {
+        .top .picture {
           height: 200px;
           border-radius: 14px;
+        }
+        .top .photo {
+          height: 360px;
         }
         .columns:has(> * + *) {
           grid-template-columns: 2fr 3fr;

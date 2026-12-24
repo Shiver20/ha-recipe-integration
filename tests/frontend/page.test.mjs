@@ -79,6 +79,19 @@ test("the picture follows the last part of a compound", () => {
   assert.equal(illustrate(recipe("Omelett")).icon, "silverware");
 });
 
+test("photo addresses stay the same for hours, so that photos are not loaded again", async (context) => {
+  context.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const { photoKeeper } = await load("photo.js");
+  const keep = photoKeeper();
+  const signed = (bild, tile) => keep({ bild, bild_urls: { tile } }).bild_urls.tile;
+  assert.equal(signed("a", "first"), "first");
+  assert.equal(signed("a", "second"), "first");
+  assert.equal(signed("b", "other"), "other");
+  context.mock.timers.tick(13 * 60 * 60 * 1000);
+  assert.equal(signed("a", "third"), "third");
+  assert.deepEqual(keep({ bild: null }), { bild: null });
+});
+
 test("steps and sources are cleaned up", () => {
   assert.deepEqual(toLines(" Kochen \n\n Essen\n"), ["Kochen", "Essen"]);
   assert.equal(siteOf("https://www.chefkoch.de/rezepte/1"), "chefkoch.de");

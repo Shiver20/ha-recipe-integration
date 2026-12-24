@@ -7,6 +7,15 @@
     }
   },
   "exceptions": {
+    "image_invalid": {
+      "message": "This file is not a photo that Home Assistant can read. Use a JPEG, PNG or WebP file."
+    },
+    "image_not_saved": {
+      "message": "The photo could not be written to disk."
+    },
+    "image_too_large": {
+      "message": "The photo has more than 50 megapixels."
+    },
     "not_set_up": {
       "message": "Recipe Collection is not set up."
     },

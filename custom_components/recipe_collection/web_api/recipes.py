@@ -18,8 +18,9 @@ from homeassistant.core import HomeAssistant
 import homeassistant.helpers.config_validation as cv
 
 from .entry import async_get_entry
+from .images import async_present
 
-type RecipeCommand = Callable[[RecipeCollectionStorage, dict[str, Any]], Awaitable[Any]]
+type RecipeCommand = Callable[[HomeAssistant, RecipeCollectionStorage, dict[str, Any]], Awaitable[Any]]
 
 NON_EMPTY_TEXT = probatio.All(cv.string, probatio.Strip, probatio.Length(min=1))
 POSITIVE_WHOLE_NUMBER = probatio.All(int, probatio.Range(min=1))
@@ -64,7 +65,7 @@ def _recipe_command(func: RecipeCommand) -> websocket_api.AsyncWebSocketCommandH
         if (entry := async_get_entry(hass, connection, msg)) is None:
             return
         try:
-            result = await func(entry.runtime_data, msg)
+            result = await func(hass, entry.runtime_data, msg)
         except RecipeNotFoundError as err:
             connection.send_error(
                 msg["id"],
@@ -83,9 +84,11 @@ def _recipe_command(func: RecipeCommand) -> websocket_api.AsyncWebSocketCommandH
 @websocket_api.websocket_command({probatio.Required("type"): f"{DOMAIN}/recipes/list"})
 @websocket_api.async_response
 @_recipe_command
-async def ws_list_recipes(storage: RecipeCollectionStorage, msg: dict[str, Any]) -> list[dict[str, Any]]:
+async def ws_list_recipes(
+    hass: HomeAssistant, storage: RecipeCollectionStorage, msg: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Return every recipe in full, so that the page can search ingredients too."""
-    return [recipe.as_dict() for recipe in storage.recipes]
+    return [async_present(hass, recipe) for recipe in storage.recipes]
 
 
 @websocket_api.websocket_command(
@@ -96,9 +99,9 @@ async def ws_list_recipes(storage: RecipeCollectionStorage, msg: dict[str, Any])
 )
 @websocket_api.async_response
 @_recipe_command
-async def ws_get_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]) -> dict[str, Any]:
+async def ws_get_recipe(hass: HomeAssistant, storage: RecipeCollectionStorage, msg: dict[str, Any]) -> dict[str, Any]:
     """Return one recipe."""
-    return storage.get(msg["recipe_id"]).as_dict()
+    return async_present(hass, storage.get(msg["recipe_id"]))
 
 
 @websocket_api.websocket_command(
@@ -109,9 +112,11 @@ async def ws_get_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]) -
 )
 @websocket_api.async_response
 @_recipe_command
-async def ws_create_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]) -> dict[str, Any]:
+async def ws_create_recipe(
+    hass: HomeAssistant, storage: RecipeCollectionStorage, msg: dict[str, Any]
+) -> dict[str, Any]:
     """Create a recipe and return it."""
-    return (await storage.async_create(msg["recipe"])).as_dict()
+    return async_present(hass, await storage.async_create(msg["recipe"]))
 
 
 @websocket_api.websocket_command(
@@ -123,9 +128,11 @@ async def ws_create_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]
 )
 @websocket_api.async_response
 @_recipe_command
-async def ws_update_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]) -> dict[str, Any]:
+async def ws_update_recipe(
+    hass: HomeAssistant, storage: RecipeCollectionStorage, msg: dict[str, Any]
+) -> dict[str, Any]:
     """Change the given fields of a recipe and return it."""
-    return (await storage.async_update(msg["recipe_id"], msg["recipe"])).as_dict()
+    return async_present(hass, await storage.async_update(msg["recipe_id"], msg["recipe"]))
 
 
 @websocket_api.websocket_command(
@@ -136,7 +143,7 @@ async def ws_update_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]
 )
 @websocket_api.async_response
 @_recipe_command
-async def ws_delete_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]) -> None:
+async def ws_delete_recipe(hass: HomeAssistant, storage: RecipeCollectionStorage, msg: dict[str, Any]) -> None:
     """Delete a recipe."""
     await storage.async_delete(msg["recipe_id"])
 

@@ -1,6 +1,7 @@
 import { define } from "./define.js";
 import { icon } from "./icons.js";
 import { emptyRow, fromRow, isEmptyRow, parseAmount, toRow } from "./ingredients.js";
+import { toJpeg } from "./photo.js";
 import { toLines } from "./recipes.js";
 import { styles } from "./styles.js";
 import { LitElement, css, html, nothing } from "./vendor/lit-core.min.js";
@@ -28,7 +29,9 @@ const fieldsOf = (recipe, language) => ({
 /**
  * The form to add or edit a recipe.
  *
- * Calls `onSave(fields)` and `onDelete()`, whose rejections it shows, and `onClose()` when the user leaves without saving.
+ * Calls `onSave(id, fields)`, which resolves to the stored recipe, then `onSavePhoto(id, photo)` if the photo changed,
+ * with null to remove it, and `onDone(id)`. It shows their rejections and those of `onDelete()`. `onClose()` is for
+ * leaving without saving.
  */
 class RecipeForm extends LitElement {
   static properties = {
@@ -36,12 +39,16 @@ class RecipeForm extends LitElement {
     t: { attribute: false },
     language: { attribute: false },
     onSave: { attribute: false },
+    onSavePhoto: { attribute: false },
+    onDone: { attribute: false },
     onDelete: { attribute: false },
     onClose: { attribute: false },
     _fields: { state: true },
     _busy: { state: true },
     _error: { state: true },
     _question: { state: true },
+    _photo: { state: true },
+    _photoError: { state: true },
   };
 
   constructor() {
@@ -54,8 +61,15 @@ class RecipeForm extends LitElement {
   willUpdate(changed) {
     if (changed.has("recipe") && this.recipe?.id !== changed.get("recipe")?.id) {
       this._fields = this.recipe ? fieldsOf(this.recipe, this.language) : blank();
+      this._savedId = this.recipe?.id;
+      this._setPhoto(undefined);
       this._dirty = false;
     }
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    URL.revokeObjectURL(this._preview);
   }
 
   render() {
@@ -63,7 +77,7 @@ class RecipeForm extends LitElement {
     return html`
       <form @submit=${this._submit} @keydown=${this._keydown}>
         <h1>${recipe ? t("edit") : t("new_recipe")}</h1>
-        ${this._field("titel", t("title"), { required: true, maxlength: 200 })}
+        ${this._photoField()} ${this._field("titel", t("title"), { required: true, maxlength: 200 })}
         ${this._textarea("beschreibung", t("description"), 2)}
         <div class="pair">
           ${this._field("portionen", t("portions"), { type: "number" })}
@@ -78,7 +92,7 @@ class RecipeForm extends LitElement {
 
         ${this._textarea("schritte", t("steps"), 6, t("steps_hint"))}
         ${this._field("quelle_url", t("source_link"), { type: "url", placeholder: "https://" })}
-        ${this._error ? html`<p class="alert" role="alert">${t("save_failed")}: ${this._error}</p>` : nothing}
+        ${this._error ? html`<p class="alert error" role="alert">${this._error}</p>` : nothing}
 
         <div class="bar">
           <button type="button" ?disabled=${this._busy} @click=${this._cancel}>${t("cancel")}</button>
@@ -94,6 +108,55 @@ class RecipeForm extends LitElement {
       </form>
       ${this._dialog()}
     `;
+  }
+
+  _photoField() {
+    const { t } = this;
+    const current = this._photo === undefined ? this.recipe?.bild_urls?.full : this._preview;
+    return html`<div class="photo" role="group" aria-label=${t("photo")}>
+      ${current ? html`<img src=${current} alt=${t("photo")} />` : nothing}
+      <div>
+        <button type="button" ?disabled=${this._busy} @click=${this._choosePhoto}>
+          ${icon("camera")}${t(current ? "replace_photo" : "choose_photo")}
+        </button>
+        ${
+          current
+            ? html`<button type="button" ?disabled=${this._busy} @click=${() => this._setPhoto(null)}>
+                ${icon("close")}${t("remove_photo")}
+              </button>`
+            : nothing
+        }
+      </div>
+      <input type="file" accept="image/*" hidden aria-label=${t("photo")} @change=${this._photoChosen} />
+      ${this._photoError ? html`<p class="alert" role="alert">${this._photoError}</p>` : nothing}
+    </div>`;
+  }
+
+  _choosePhoto() {
+    this.renderRoot.querySelector("input[type=file]").click();
+  }
+
+  async _photoChosen(event) {
+    const [file] = event.target.files;
+    event.target.value = "";
+    if (!file) return;
+    this._busy = true;
+    try {
+      this._setPhoto(await toJpeg(file));
+    } catch {
+      this._photoError = this.t("photo_unreadable");
+    } finally {
+      this._busy = false;
+    }
+  }
+
+  /** `undefined` leaves the stored photo alone, null removes it. */
+  _setPhoto(photo) {
+    URL.revokeObjectURL(this._preview);
+    this._preview = photo ? URL.createObjectURL(photo) : undefined;
+    this._photo = photo;
+    this._photoError = undefined;
+    this._dirty = true;
   }
 
   _field(name, label, { type = "text", required = false, maxlength, placeholder = "" } = {}) {
@@ -183,7 +246,7 @@ class RecipeForm extends LitElement {
   updated(changed) {
     if (changed.has("_question")) this.renderRoot.querySelector("dialog")?.showModal();
     if (changed.has("_error") && this._error) {
-      this.renderRoot.querySelector(".alert").scrollIntoView({ block: "center" });
+      this.renderRoot.querySelector(".error").scrollIntoView({ block: "center" });
     }
   }
 
@@ -219,7 +282,7 @@ class RecipeForm extends LitElement {
       this._addRow();
       return;
     }
-    const inputs = [...this.renderRoot.querySelectorAll("input, textarea")];
+    const inputs = [...this.renderRoot.querySelectorAll("input:not([hidden]), textarea")];
     inputs[inputs.indexOf(event.target) + 1]?.focus();
   }
 
@@ -238,8 +301,8 @@ class RecipeForm extends LitElement {
     if (this._busy || !this._checkRows()) return;
     const fields = this._fields;
     const number = (value) => (value === "" ? null : Number(value));
-    await this._run(() =>
-      this.onSave({
+    await this._run(async () => {
+      const saved = await this.onSave(this._savedId, {
         titel: fields.titel,
         beschreibung: fields.beschreibung.trim(),
         portionen: number(fields.portionen),
@@ -247,17 +310,21 @@ class RecipeForm extends LitElement {
         zutaten: fields.rows.filter((row) => !isEmptyRow(row)).map((row) => fromRow(row, this.language)),
         schritte: toLines(fields.schritte),
         quelle_url: fields.quelle_url.trim() || null,
-      })
-    );
+      });
+      // Remembered, so that another try after a failed photo does not create the recipe twice.
+      this._savedId = saved.id;
+      if (this._photo !== undefined) await this._run(() => this.onSavePhoto(saved.id, this._photo), "photo_failed");
+      if (!this._error) this.onDone(saved.id);
+    });
   }
 
-  async _run(action) {
+  async _run(action, failure = "save_failed") {
     this._busy = true;
     this._error = undefined;
     try {
       await action();
     } catch (error) {
-      this._error = error.message ?? String(error);
+      this._error = `${this.t(failure)}: ${error.message ?? error}`;
     } finally {
       this._busy = false;
     }
@@ -351,6 +418,21 @@ class RecipeForm extends LitElement {
       }
       fieldset > button {
         justify-self: start;
+      }
+      .photo {
+        display: grid;
+        gap: 12px;
+      }
+      .photo img {
+        width: 100%;
+        height: 200px;
+        border-radius: 14px;
+        object-fit: cover;
+      }
+      .photo div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
       }
       .bar {
         position: sticky;

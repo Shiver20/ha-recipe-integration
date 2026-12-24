@@ -12,7 +12,7 @@ import homeassistant.helpers.config_validation as cv
 from .const import DOMAIN
 from .frontend import async_register_files, async_register_page
 from .storage import RecipeCollectionStorage
-from .web_api import async_register_commands
+from .web_api import async_register_commands, async_register_views
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -25,13 +25,14 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """
-    Register the WebSocket commands and the page's files, which Home Assistant cannot unregister again.
+    Register the commands, the views and the page's files, which Home Assistant cannot unregister again.
 
     Returns:
-        True once both are registered.
+        True once all are registered.
 
     """
     async_register_commands(hass)
+    async_register_views(hass)
     await async_register_files(hass)
     return True
 

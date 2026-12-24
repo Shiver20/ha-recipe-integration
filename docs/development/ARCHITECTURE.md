@@ -19,11 +19,13 @@ custom_components/recipe_collection/
 │   └── recipe.py            # Recipe and Ingredient
 ├── manifest.json            # Integration metadata
 ├── storage/                 # Persistence
+│   ├── images.py            # Shrinks, writes and deletes the photos
 │   └── recipes.py           # RecipeCollectionStorage on Home Assistant's Store
 ├── translations/            # Localization files
 │   └── en.json              # English translations
 └── web_api/                 # What the recipe page calls
     ├── entry.py             # Finds the loaded entry or answers with an error
+    ├── images.py            # Views to upload and show photos, and their signed addresses
     ├── recipes.py           # Commands for recipes
     └── shopping_list.py     # Commands for the chosen to-do list
 ```
@@ -50,7 +52,11 @@ the timestamps, and writes the whole collection to `.storage/recipe_collection.r
 caller gets its answer. Home Assistant's `Store` logs a failed write instead of raising, so a full disk shows up in
 the log and not in the command's response.
 
-Removing the config entry leaves the file in place. Adding the integration again brings the recipes back.
+A photo becomes two JPEG files in `<config>/recipe_collection/images`, one for the tile and one for the recipe, and the
+recipe's `bild` holds their ID. Only pixels are copied, so no metadata survives. A new photo gets a new ID, and the old
+files are deleted once the recipe refers to the new ones.
+
+Removing the config entry leaves the files in place. Adding the integration again brings the recipes back.
 
 ### WebSocket commands
 
@@ -76,6 +82,18 @@ An update replaces the fields it names and keeps the others. The schemas refuse 
 The items go through the `todo.add_item` action in the name of the user, so that user's permissions apply. A to-do list
 takes one item at a time, which is why a failure can leave some of them on it.
 
+### Photos over HTTP
+
+| Request                                               | Purpose                                          |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| `POST /api/recipe_collection/recipes/<id>/photo`      | Set the photo; the body is the file, up to 16 MB |
+| `DELETE /api/recipe_collection/recipes/<id>/photo`    | Remove the photo                                 |
+| `GET /api/recipe_collection/images/<image id>/<size>` | The file; the size is `tile` or `full`           |
+
+All need a login. An `<img>` element cannot send one, so every recipe with a photo carries `bild_urls`, addresses signed
+for the user's session and valid for 24 hours. The page keeps them for 12 hours, because a new signature would make the
+browser load the photo again.
+
 ### Recipe page
 
 **Directory:** `frontend/`
@@ -85,16 +103,17 @@ takes one item at a time, which is why a failure can leave some of them on it.
 the panel comes and goes with the config entry. The address contains a hash of the files, so browsers may cache them
 and still load a new version at once.
 
-| File                      | Purpose                                                      |
-| ------------------------- | ------------------------------------------------------------ |
-| `panel.js`                | List, search and recipe; the only file that sends commands   |
-| `recipe-form.js`          | The form; reports to the panel through `onSave` and the like |
-| `ingredient-list.js`      | Portions, checkboxes and the button for the shopping list    |
-| `define.js`               | Registers a component, unless an older version is in the tab |
-| `ingredients.js`          | Reads, shows and converts amounts, without any interface     |
-| `recipes.js`              | Search, and the picture for a recipe without a photo         |
-| `strings/<language>.json` | Texts of the page, and the title in the sidebar              |
-| `vendor/`                 | Lit 3.3.3, unchanged except for its source map reference     |
+| File                      | Purpose                                                       |
+| ------------------------- | ------------------------------------------------------------- |
+| `panel.js`                | List, search and recipe; the only file that sends commands    |
+| `recipe-form.js`          | The form; reports to the panel through `onSave` and the like  |
+| `ingredient-list.js`      | Portions, checkboxes and the button for the shopping list     |
+| `define.js`               | Registers a component, unless an older version is in the tab  |
+| `ingredients.js`          | Reads, shows and converts amounts, without any interface      |
+| `photo.js`                | Turns the chosen file into a JPEG, and keeps signed addresses |
+| `recipes.js`              | Search, and the picture for a recipe without a photo          |
+| `strings/<language>.json` | Texts of the page, and the title in the sidebar               |
+| `vendor/`                 | Lit 3.3.3, unchanged except for its source map reference      |
 
 There is no build step: the browser loads the files as they are. The texts are not in `translations/`, because
 hassfest accepts no keys of our own there. A component property must never carry the name of a DOM method: Lit calls

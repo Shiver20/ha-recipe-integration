@@ -74,9 +74,9 @@ Neue Entscheidungen hier ergänzen, damit sie nicht in jeder Sitzung neu diskuti
 
 ### 4. Bilder
 
-- [ ] Hochladen und verkleinern
-- [ ] Nur für angemeldete Nutzer abrufbar
-- [ ] Bild wird mit dem Rezept gelöscht
+- [x] Hochladen und verkleinern
+- [x] Nur für angemeldete Nutzer abrufbar
+- [x] Bild wird mit dem Rezept gelöscht
 
 **Fertig, wenn:** Ein Handyfoto als Kachelbild erscheint.
 

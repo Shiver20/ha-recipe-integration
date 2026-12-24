@@ -27,6 +27,7 @@ Recipe Collection adds a page for your own recipes to the Home Assistant sidebar
 ## ✨ Features
 
 - **Recipes at a glance**: Every recipe is a tile with its cooking time
+- **Photos**: Take a picture with your phone or choose one from the gallery
 - **Search**: Find recipes by title or ingredient
 - **Shopping list**: Choose the number of portions and put the ingredients you need on any to-do list
 - **Made for the phone**: Read and enter whole recipes on a small screen
@@ -82,7 +83,7 @@ More in the user guide: [getting started](docs/user/GETTING_STARTED.md), [config
 ## Known limitations
 
 - Recipes are entered by hand. Importing from a link is planned.
-- Recipes have no photos yet. The tiles show an icon that matches the title.
+- Each recipe has one photo. Without one, the tile shows an icon that matches the title.
 - The same ingredient from two recipes appears twice on the shopping list. Amounts are not added up.
 - The integration provides no entities and no actions, so automations cannot use recipes.
 

@@ -22,7 +22,13 @@ The sidebar entry follows the language of Home Assistant under **Settings** > **
 
 ## Where your recipes are stored
 
-Recipes are stored in the file `.storage/recipe_collection.recipes` in your configuration directory and are part of every Home Assistant backup. Each change is saved right away. Do not edit the file while Home Assistant is running.
+Recipes are stored in the file `.storage/recipe_collection.recipes` in your configuration directory and are part of every Home Assistant backup. The photos are in the folder `recipe_collection/images` next to it. Each change is saved right away. Do not edit the file while Home Assistant is running.
+
+## Photos
+
+Home Assistant keeps two small versions of each photo, not the original. The place where the photo was taken and other details from the camera are removed. Only people who are signed in can open a photo.
+
+If you replace or remove a photo, or delete its recipe, the files are deleted too.
 
 ## Data updates
 
