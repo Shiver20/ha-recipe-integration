@@ -8,7 +8,7 @@ This document describes the technical architecture of the Recipe Collection cust
 custom_components/recipe_collection/
 ├── __init__.py              # Registers commands and files, loads the recipes, shows the page
 ├── config_flow.py           # Config flow entry point
-├── config_flow_handler/     # The setup dialog: one confirmation, one entry
+├── config_flow_handler/     # Setup with one confirmation, and the options
 ├── const.py                 # The domain
 ├── data.py                  # Type of the config entry and its runtime data
 ├── diagnostics.py           # Versions and the number of recipes, never their content
@@ -23,7 +23,9 @@ custom_components/recipe_collection/
 ├── translations/            # Localization files
 │   └── en.json              # English translations
 └── web_api/                 # What the recipe page calls
-    └── recipes.py           # The WebSocket commands
+    ├── entry.py             # Finds the loaded entry or answers with an error
+    ├── recipes.py           # Commands for recipes
+    └── shopping_list.py     # Commands for the chosen to-do list
 ```
 
 The full set of permitted packages is in [`AGENTS.md`](../../AGENTS.md); the ones missing here, such as `api/`, are
@@ -66,6 +68,14 @@ An update replaces the fields it names and keeps the others. The schemas refuse 
 `bild` and the timestamps. Every signed-in user may call every command. The commands are registered in
 `async_setup()`, because Home Assistant cannot unregister them; without a loaded entry they answer `not_found`.
 
+| Command                               | Payload | Result                                                        |
+| ------------------------------------- | ------- | ------------------------------------------------------------- |
+| `recipe_collection/shopping_list/get` | —       | `name` of the chosen list, or null                            |
+| `recipe_collection/shopping_list/add` | `items` | `added`, how many arrived, and `error`, what stopped the rest |
+
+The items go through the `todo.add_item` action in the name of the user, so that user's permissions apply. A to-do list
+takes one item at a time, which is why a failure can leave some of them on it.
+
 ### Recipe page
 
 **Directory:** `frontend/`
@@ -79,7 +89,9 @@ and still load a new version at once.
 | ------------------------- | ------------------------------------------------------------ |
 | `panel.js`                | List, search and recipe; the only file that sends commands   |
 | `recipe-form.js`          | The form; reports to the panel through `onSave` and the like |
-| `ingredients.js`          | Between a stored ingredient and its three input fields       |
+| `ingredient-list.js`      | Portions, checkboxes and the button for the shopping list    |
+| `define.js`               | Registers a component, unless an older version is in the tab |
+| `ingredients.js`          | Reads, shows and converts amounts, without any interface     |
 | `recipes.js`              | Search, and the picture for a recipe without a photo         |
 | `strings/<language>.json` | Texts of the page, and the title in the sidebar              |
 | `vendor/`                 | Lit 3.3.3, unchanged except for its source map reference     |

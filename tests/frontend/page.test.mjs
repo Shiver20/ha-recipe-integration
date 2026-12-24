@@ -6,7 +6,8 @@ const WWW = new URL("../../custom_components/recipe_collection/frontend/www/", i
 const load = (name) => import(new URL(name, WWW));
 const read = (name) => readFileSync(new URL(name, WWW), "utf8");
 
-const { amountText, emptyRow, fromRow, isEmptyRow, parseAmount, toRow } = await load("ingredients.js");
+const { amountText, emptyRow, fromRow, hasFixedAmount, isEmptyRow, parseAmount, scale, shoppingItem, toRow } =
+  await load("ingredients.js");
 const { findRecipes, illustrate, siteOf, toLines } = await load("recipes.js");
 
 const recipe = (titel, zutaten = [], tags = []) => ({ id: titel, titel, zutaten, tags });
@@ -35,6 +36,30 @@ test("a changed ingredient gets a new original text", () => {
   assert.deepEqual(fromRow(row, "de"), { menge: 6, einheit: null, name: "Eier", originaltext: "6 Eier" });
   assert.ok(isEmptyRow(emptyRow()));
   assert.ok(!isEmptyRow(row));
+});
+
+test("amounts follow the portions and are rounded for the kitchen", () => {
+  const forSix = (menge) => scale({ menge }, 6 / 4).menge;
+  assert.equal(forSix(400), 600);
+  assert.equal(forSix(1), 1.5);
+  assert.equal(forSix(0.25), 0.38);
+  assert.equal(forSix(8.25), 12.4);
+  assert.equal(forSix(125), 188);
+  assert.equal(forSix(null), null);
+  const exact = { menge: 1 / 3 };
+  assert.equal(scale(exact, 1), exact);
+});
+
+test("the shopping list gets converted amounts, or the original text where there is none", () => {
+  const item = (ingredient, factor = 1.5) => shoppingItem(scale(ingredient, factor), "de");
+  const flour = { menge: 0.5, einheit: "kg", name: "Mehl", originaltext: "1/2 kg Mehl" };
+  assert.equal(item(flour), "0,75 kg Mehl");
+  assert.equal(item({ menge: 4, einheit: null, name: "Eier", originaltext: "4 Eier" }), "6 Eier");
+  const salt = { menge: null, einheit: "nach Geschmack", name: "Salz", originaltext: "Salz nach Geschmack" };
+  assert.equal(item(salt), "Salz nach Geschmack");
+  const onions = { menge: null, einheit: null, name: null, originaltext: "2-3 Zwiebeln" };
+  assert.equal(item(onions), "2-3 Zwiebeln");
+  assert.deepEqual([flour, salt, onions].map(hasFixedAmount), [false, false, true]);
 });
 
 test("the search covers titles, ingredients and tags, ignores accents and sorts", () => {
@@ -69,7 +94,7 @@ test("every language has the same texts with the same placeholders", () => {
 
 test("no component property replaces a DOM method such as remove(), which Lit calls to take an element away", () => {
   const taken = ["remove", "before", "after", "append", "prepend", "replaceWith", "click", "focus", "blur", "animate"];
-  for (const name of ["panel.js", "recipe-form.js"]) {
+  for (const name of ["panel.js", "recipe-form.js", "ingredient-list.js"]) {
     const block = /static properties = \{([\s\S]*?)\n {2}\};/.exec(read(name))[1];
     const properties = [...block.matchAll(/^ {4}(\w+):/gm)].map(([, property]) => property);
     assert.ok(properties.length);
@@ -78,5 +103,23 @@ test("no component property replaces a DOM method such as remove(), which Lit ca
       [],
       name
     );
+  }
+});
+
+test("an update loaded into an open tab does not register a component twice", async () => {
+  const known = new Map();
+  globalThis.customElements = {
+    get: (name) => known.get(name),
+    define: (name, component) => {
+      assert.ok(!known.has(name));
+      known.set(name, component);
+    },
+  };
+  const { define } = await load("define.js");
+  define("recipe-test", "old");
+  define("recipe-test", "new");
+  assert.equal(known.get("recipe-test"), "old");
+  for (const name of ["panel.js", "recipe-form.js", "ingredient-list.js"]) {
+    assert.ok(!read(name).includes("customElements.define"), name);
   }
 });

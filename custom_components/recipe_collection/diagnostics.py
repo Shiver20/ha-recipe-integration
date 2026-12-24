@@ -6,6 +6,8 @@ https://contributors.home-assistant.io/core/integrations/diagnostics/
 
 from typing import TYPE_CHECKING, Any
 
+from .const import CONF_SHOPPING_LIST
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -20,7 +22,7 @@ async def async_get_config_entry_diagnostics(
     Return diagnostics for a config entry.
 
     Returns:
-        The entry's version and how many recipes it holds, never their content.
+        The entry's version and whether a shopping list is chosen and how many recipes there are, never their content.
 
     """
     return {
@@ -28,5 +30,6 @@ async def async_get_config_entry_diagnostics(
             "version": entry.version,
             "minor_version": entry.minor_version,
         },
+        "has_shopping_list": CONF_SHOPPING_LIST in entry.options,
         "recipe_count": len(entry.runtime_data.recipes),
     }

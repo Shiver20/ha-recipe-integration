@@ -20,4 +20,8 @@ async def test_diagnostics_count_recipes_without_their_content(
 
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, init_integration)
 
-    assert diagnostics == {"entry": {"version": 1, "minor_version": 1}, "recipe_count": 1}
+    assert diagnostics == {
+        "entry": {"version": 1, "minor_version": 1},
+        "has_shopping_list": False,
+        "recipe_count": 1,
+    }

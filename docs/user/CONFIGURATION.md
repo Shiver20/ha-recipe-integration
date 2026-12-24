@@ -1,10 +1,20 @@
 # Configuration
 
-Recipe Collection has no options. You set it up once, and there is one collection for each Home Assistant.
+You set up Recipe Collection once, and there is one collection for each Home Assistant.
+
+## Options
+
+Go to **Settings** > **Devices & services** > **Recipe Collection** and select **Configure**.
+
+| Option            | Description                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Shopping list** | The to-do list that receives the ingredients you select in a recipe. Leave it empty to not use this feature. |
+
+You can choose every to-do list that accepts new items, for example one from the **Shopping list** or **Local to-do** integration. If you rename the entity ID of the list, choose it again.
 
 ## Who can use the page
 
-Everyone who can sign in to your Home Assistant can see, add, change, and delete recipes, not only administrators.
+Everyone who can sign in to your Home Assistant can see, add, change, and delete recipes, not only administrators. Only administrators can change the options. To put ingredients on the shopping list, a user needs permission to control that to-do list.
 
 ## Language
 

@@ -59,6 +59,15 @@ Your recipes stay in the file `.storage/recipe_collection.recipes` in your confi
 
 The form keeps what you entered and shows the reason. Check the connection to Home Assistant and select **Save** again.
 
+### The page looks unchanged after an update
+
+A page that was open during the update keeps its old version. Reload the browser, or close and reopen the companion app.
+
+### Ingredients do not arrive on the shopping list
+
+- Check that a list is chosen in the options, see [CONFIGURATION.md](./CONFIGURATION.md#options).
+- Check that the to-do list is available. The page shows the reason if Home Assistant refuses an item.
+
 ### Report a problem
 
 Download the diagnostics from the three-dot menu of the integration and attach them to an [issue](https://github.com/Shiver20/ha-recipe-integration/issues). They contain versions and the number of your recipes, but not the recipes themselves.

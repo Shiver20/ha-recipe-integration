@@ -1,6 +1,7 @@
 {
   "domain": "recipe_collection",
   "name": "Recipe Collection",
+  "after_dependencies": ["todo"],
   "codeowners": ["@Shiver20"],
   "config_flow": true,
   "dependencies": ["http", "panel_custom", "websocket_api"],

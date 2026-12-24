@@ -1,3 +1,4 @@
+import { define } from "./define.js";
 import { icon } from "./icons.js";
 import { emptyRow, fromRow, isEmptyRow, parseAmount, toRow } from "./ingredients.js";
 import { toLines } from "./recipes.js";
@@ -378,4 +379,4 @@ class RecipeForm extends LitElement {
   ];
 }
 
-customElements.define("recipe-collection-form", RecipeForm);
+define("recipe-collection-form", RecipeForm);

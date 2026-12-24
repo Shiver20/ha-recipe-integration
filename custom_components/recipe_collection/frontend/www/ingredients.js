@@ -16,6 +16,23 @@ const formatNumber = (number, language) =>
 export const amountText = ({ menge, einheit }, language) =>
   [menge == null ? "" : formatNumber(menge, language), einheit].filter(Boolean).join(" ");
 
+/** Return the ingredient for `factor` times the portions, rounded to what a kitchen can weigh. */
+export const scale = (ingredient, factor) => {
+  if (ingredient.menge == null || factor === 1) return ingredient;
+  const amount = ingredient.menge * factor;
+  const digits = amount >= 100 ? 0 : amount >= 10 ? 1 : 2;
+  return { ...ingredient, menge: Number(amount.toFixed(digits)) };
+};
+
+/** Tell whether an ingredient names an amount that was never split off, so that `scale` cannot change it. */
+export const hasFixedAmount = ({ menge, originaltext }) => menge == null && /[\d½⅓⅔¼¾⅛]/.test(originaltext);
+
+/** Return an ingredient as one line for the shopping list. */
+export const shoppingItem = (ingredient, language) =>
+  ingredient.name && ingredient.menge != null
+    ? `${amountText(ingredient, language)} ${ingredient.name}`
+    : ingredient.originaltext;
+
 export const emptyRow = () => ({ amount: "", unit: "", name: "", original: null });
 
 /** Turn a stored ingredient into form fields; one that was never split shows its original text. */

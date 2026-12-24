@@ -7,18 +7,17 @@ not part of the schemas, so a client cannot set them.
 
 from collections.abc import Awaitable, Callable
 from functools import wraps
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import probatio
 
 from custom_components.recipe_collection.const import DOMAIN
 from custom_components.recipe_collection.storage import RecipeCollectionStorage, RecipeNotFoundError
 from homeassistant.components import websocket_api
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 import homeassistant.helpers.config_validation as cv
 
-if TYPE_CHECKING:
-    from custom_components.recipe_collection.data import RecipeCollectionConfigEntry
+from .entry import async_get_entry
 
 type RecipeCommand = Callable[[RecipeCollectionStorage, dict[str, Any]], Awaitable[Any]]
 
@@ -62,19 +61,10 @@ def _recipe_command(func: RecipeCommand) -> websocket_api.AsyncWebSocketCommandH
         connection: websocket_api.ActiveConnection,
         msg: dict[str, Any],
     ) -> None:
-        entries: list[RecipeCollectionConfigEntry] = hass.config_entries.async_loaded_entries(DOMAIN)
-        if not entries:
-            connection.send_error(
-                msg["id"],
-                websocket_api.ERR_NOT_FOUND,
-                "Recipe Collection is not set up",
-                translation_domain=DOMAIN,
-                translation_key="not_set_up",
-            )
+        if (entry := async_get_entry(hass, connection, msg)) is None:
             return
-
         try:
-            result = await func(entries[0].runtime_data, msg)
+            result = await func(entry.runtime_data, msg)
         except RecipeNotFoundError as err:
             connection.send_error(
                 msg["id"],
@@ -151,8 +141,4 @@ async def ws_delete_recipe(storage: RecipeCollectionStorage, msg: dict[str, Any]
     await storage.async_delete(msg["recipe_id"])
 
 
-@callback
-def async_register_commands(hass: HomeAssistant) -> None:
-    """Register every recipe command."""
-    for command in (ws_list_recipes, ws_get_recipe, ws_create_recipe, ws_update_recipe, ws_delete_recipe):
-        websocket_api.async_register_command(hass, command)
+COMMANDS = (ws_list_recipes, ws_get_recipe, ws_create_recipe, ws_update_recipe, ws_delete_recipe)

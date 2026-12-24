@@ -12,6 +12,21 @@
     },
     "recipe_not_found": {
       "message": "Recipe {recipe_id} was not found."
+    },
+    "shopping_list_unavailable": {
+      "message": "The shopping list is not available. Check the settings of Recipe Collection."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "shopping_list": "Shopping list"
+        },
+        "data_description": {
+          "shopping_list": "The to-do list that receives the ingredients you select in a recipe."
+        }
+      }
     }
   }
 }

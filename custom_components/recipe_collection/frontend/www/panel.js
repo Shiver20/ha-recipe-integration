@@ -1,5 +1,6 @@
+import { define } from "./define.js";
 import { icon } from "./icons.js";
-import { amountText } from "./ingredients.js";
+import "./ingredient-list.js";
 import "./recipe-form.js";
 import { findRecipes, illustrate, siteOf } from "./recipes.js";
 import { loadStrings } from "./strings.js";
@@ -7,6 +8,7 @@ import { styles } from "./styles.js";
 import { LitElement, css, html, nothing } from "./vendor/lit-core.min.js";
 
 const API = "recipe_collection/recipes";
+const SHOPPING_API = "recipe_collection/shopping_list";
 
 const languageOf = (hass) => hass.locale?.language ?? hass.language;
 
@@ -25,6 +27,7 @@ class RecipeCollectionPanel extends LitElement {
     route: { attribute: false, hasChanged: (route, before) => route?.path !== before?.path },
     _t: { state: true },
     _recipes: { state: true },
+    _shoppingList: { state: true },
     _error: { state: true },
     _query: { state: true },
   };
@@ -69,10 +72,20 @@ class RecipeCollectionPanel extends LitElement {
 
   async _load() {
     this._error = undefined;
+    this._loadShoppingList();
     try {
       this._recipes = await this.hass.callWS({ type: `${API}/list` });
     } catch (error) {
       this._error = error.message ?? String(error);
+    }
+  }
+
+  /** Without its name the page still shows recipes, so a failure only hides the shopping list. */
+  async _loadShoppingList() {
+    try {
+      this._shoppingList = (await this.hass.callWS({ type: `${SHOPPING_API}/get` })).name;
+    } catch {
+      this._shoppingList = undefined;
     }
   }
 
@@ -228,15 +241,14 @@ class RecipeCollectionPanel extends LitElement {
       <div class="columns">
         ${
           recipe.zutaten.length
-            ? html`<section>
-                <div class="heading">
-                  <h2>${t("ingredients")}</h2>
-                  ${recipe.portionen ? html`<span>${t("portions_count", { count: recipe.portionen })}</span>` : nothing}
-                </div>
-                <ul class="ingredients">
-                  ${recipe.zutaten.map((ingredient) => this._ingredient(ingredient))}
-                </ul>
-              </section>`
+            ? html`<recipe-collection-ingredients
+                .recipe=${recipe}
+                .t=${t}
+                .language=${this._language}
+                .list=${this._shoppingList}
+                .isAdmin=${Boolean(this.hass.user?.is_admin)}
+                .onAdd=${(items) => this.hass.callWS({ type: `${SHOPPING_API}/add`, items })}
+              ></recipe-collection-ingredients>`
             : nothing
         }
         ${
@@ -265,12 +277,6 @@ class RecipeCollectionPanel extends LitElement {
       facts.push(html`${t("source")}: ${link}`);
     }
     return html`<p class="muted">${facts.map((fact, index) => html`${index ? " · " : ""}${fact}`)}</p>`;
-  }
-
-  _ingredient(ingredient) {
-    return ingredient.name
-      ? html`<li><span>${ingredient.name}</span><strong>${amountText(ingredient, this._language)}</strong></li>`
-      : html`<li><span>${ingredient.originaltext}</span></li>`;
   }
 
   _toggleMenu() {
@@ -399,20 +405,10 @@ class RecipeCollectionPanel extends LitElement {
         padding: 24px 16px 0;
         overflow-wrap: anywhere;
       }
-      .heading,
-      .ingredients li {
+      .columns h2 {
         display: flex;
-        justify-content: space-between;
-        gap: 16px;
-      }
-      .ingredients li {
-        padding: 10px 0;
-        border-bottom: 1px solid var(--divider-color);
-      }
-      .ingredients strong {
-        max-width: 50%;
-        font-weight: 600;
-        text-align: end;
+        align-items: center;
+        min-height: 44px;
       }
       ol {
         counter-reset: step;
@@ -447,7 +443,7 @@ class RecipeCollectionPanel extends LitElement {
           height: 200px;
           border-radius: 14px;
         }
-        .columns:has(section + section) {
+        .columns:has(> * + *) {
           grid-template-columns: 2fr 3fr;
           gap: 48px;
         }
@@ -456,4 +452,4 @@ class RecipeCollectionPanel extends LitElement {
   ];
 }
 
-customElements.define("recipe-collection-panel", RecipeCollectionPanel);
+define("recipe-collection-panel", RecipeCollectionPanel);

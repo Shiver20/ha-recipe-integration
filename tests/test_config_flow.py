@@ -3,7 +3,7 @@
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.recipe_collection.const import DOMAIN
+from custom_components.recipe_collection.const import CONF_SHOPPING_LIST, DOMAIN
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -41,3 +41,28 @@ async def test_unload(hass: HomeAssistant, init_integration: MockConfigEntry) ->
     assert await hass.config_entries.async_unload(init_integration.entry_id)
 
     assert init_integration.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_options_choose_change_and_clear_the_shopping_list(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """The form offers the current list again, and leaving it empty removes the choice."""
+
+    async def submit(user_input: dict[str, str]) -> None:
+        result = await hass.config_entries.options.async_init(init_integration.entry_id)
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "init"
+        result = await hass.config_entries.options.async_configure(result["flow_id"], user_input)
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    await submit({CONF_SHOPPING_LIST: "todo.groceries"})
+    assert init_integration.options == {CONF_SHOPPING_LIST: "todo.groceries"}
+
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    schema = result["data_schema"]
+    assert schema is not None
+    (field,) = schema.schema
+    assert field.description == {"suggested_value": "todo.groceries"}
+
+    await submit({})
+    assert init_integration.options == {}

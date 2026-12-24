@@ -15,6 +15,20 @@ Amount and unit are optional. An ingredient only needs a name.
 
 You can write decimals with a point or a comma. Ranges such as `2-3` are not an amount, so write them as part of the name.
 
+## Portions and the shopping list
+
+Open a recipe, set the portions with **−** and **+**, and clear the ingredients you have at home. The button puts the rest on your to-do list. For a recipe with 4 portions, choosing 6 gives:
+
+| Recipe               | On the list       |
+| -------------------- | ----------------- |
+| Spaghetti, **400 g** | `600 g Spaghetti` |
+| Eggs, **4**          | `6 Eggs`          |
+| Salt, **to taste**   | `to taste Salt`   |
+
+Amounts are rounded: whole numbers from 100, one decimal place from 10, and two below. The recipe itself does not change.
+
+An amount written as part of the name, such as `2-3 onions`, cannot be converted. It is marked **not converted** and goes on the list as it is. If a recipe has no number of portions, its amounts stay as they are.
+
 ## Preparation
 
 Write one step per line. The page numbers the steps for you and ignores empty lines.

@@ -60,15 +60,15 @@ Neue Entscheidungen hier ergänzen, damit sie nicht in jeder Sitzung neu diskuti
 - [x] Kachelansicht mit Suche
 - [x] Detailseite
 - [x] Formular zum Anlegen und Bearbeiten
-- [ ] Funktioniert auf dem Handy
+- [x] Funktioniert auf dem Handy
 
 **Fertig, wenn:** Ich ein Rezept komplett am Handy eintragen kann.
 
 ### 3. Einkaufsliste
 
-- [ ] Zielliste in den Einstellungen wählbar
-- [ ] Portionen umrechnen
-- [ ] Zutaten vor dem Hinzufügen abwählbar
+- [x] Zielliste in den Einstellungen wählbar
+- [x] Portionen umrechnen
+- [x] Zutaten vor dem Hinzufügen abwählbar
 
 **Fertig, wenn:** Ausgewählte Zutaten mit richtigen Mengen auf der Liste stehen.
 
