@@ -1,0 +1,11 @@
+{
+  "identity": {
+    "domain": "recipe_collection",
+    "title": "Recipe Collection",
+    "prefix": "RecipeCollection",
+    "owner": "Shiver20",
+    "repository": "ha-recipe-integration",
+    "author": "Shiver20"
+  },
+  "skipped": ["readme-seals"]
+}
