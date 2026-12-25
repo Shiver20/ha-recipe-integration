@@ -6,7 +6,7 @@
   "added_one": "{count} ingredient is on “{list}”",
   "added_other": "{count} ingredients are on “{list}”",
   "amount": "Amount",
-  "amount_invalid": "Enter a number, for example 1.5 or 1/2",
+  "amount_invalid": "Enter a number such as 1.5, 1/2, or 1000",
   "ask_admin": "An administrator can do this in the settings of the integration.",
   "back": "Back to all recipes",
   "cancel": "Cancel",

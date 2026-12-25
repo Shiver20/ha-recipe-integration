@@ -70,7 +70,8 @@ async def test_a_failure_reports_what_already_arrived(hass: HomeAssistant, hass_
     with patch.object(LocalTodoListEntity, "async_create_todo_item", fail_on_eggs):
         response = await _call(client, "add", items=ITEMS)
 
-    assert response["result"] == {"added": 1, "error": "List is full"}
+    assert response["result"]["added"] == 1
+    assert response["result"]["error"]["message"] == "List is full"
     assert await _items(hass) == ITEMS[:1]
 
 

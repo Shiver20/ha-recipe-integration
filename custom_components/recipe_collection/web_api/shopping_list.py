@@ -69,7 +69,7 @@ async def ws_add_to_shopping_list(
         raise HomeAssistantError(translation_domain=DOMAIN, translation_key="shopping_list_unavailable")
 
     added = 0
-    error: str | None = None
+    error: dict[str, Any] | None = None
     try:
         for item in msg["items"]:
             await hass.services.async_call(
@@ -83,7 +83,12 @@ async def ws_add_to_shopping_list(
     except Unauthorized:
         raise
     except HomeAssistantError as err:
-        error = str(err)
+        error = {
+            "message": str(err),
+            "translation_domain": err.translation_domain,
+            "translation_key": err.translation_key,
+            "translation_placeholders": err.translation_placeholders,
+        }
     connection.send_result(msg["id"], {"added": added, "error": error})
 
 

@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Richte deine Rezeptsammlung ein. Die Rezepte werden in Home Assistant gespeichert, und alle, die sich anmelden können, dürfen sie bearbeiten."
+      }
+    }
+  },
+  "exceptions": {
+    "image_invalid": {
+      "message": "Diese Datei ist kein Foto, das Home Assistant lesen kann. Nimm eine JPEG-, PNG- oder WebP-Datei."
+    },
+    "image_not_saved": {
+      "message": "Das Foto konnte nicht auf die Festplatte geschrieben werden."
+    },
+    "image_too_large": {
+      "message": "Das Foto hat mehr als 50 Megapixel."
+    },
+    "import_blocked": {
+      "message": "Dieser Link führt in ein Heimnetz. Es lassen sich nur öffentliche Webseiten importieren."
+    },
+    "import_invalid_url": {
+      "message": "Das ist kein Link zu einer Webseite."
+    },
+    "import_no_recipe": {
+      "message": "Auf dieser Seite ist kein lesbares Rezept."
+    },
+    "import_not_found": {
+      "message": "Diese Seite gibt es nicht."
+    },
+    "import_refused": {
+      "message": "Die Webseite lehnt die Anfrage ab."
+    },
+    "import_too_large": {
+      "message": "Die Seite ist zu groß."
+    },
+    "import_unreachable": {
+      "message": "Die Webseite ist nicht erreichbar."
+    },
+    "not_set_up": {
+      "message": "Recipe Collection ist nicht eingerichtet."
+    },
+    "recipe_not_found": {
+      "message": "Das Rezept {recipe_id} wurde nicht gefunden."
+    },
+    "recipe_not_saved": {
+      "message": "Home Assistant konnte die Rezepte nicht auf die Festplatte schreiben. Prüfe den freien Speicherplatz und das Protokoll."
+    },
+    "shopping_list_unavailable": {
+      "message": "Die Einkaufsliste ist nicht verfügbar. Prüfe die Einstellungen von Recipe Collection."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "shopping_list": "Einkaufsliste"
+        },
+        "data_description": {
+          "shopping_list": "Die To-do-Liste, auf der die Zutaten landen, die du in einem Rezept auswählst."
+        }
+      }
+    }
+  }
+}

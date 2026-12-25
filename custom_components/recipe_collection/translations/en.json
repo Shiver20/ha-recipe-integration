@@ -43,6 +43,9 @@
     "recipe_not_found": {
       "message": "Recipe {recipe_id} was not found."
     },
+    "recipe_not_saved": {
+      "message": "Home Assistant could not write the recipes to disk. Check the free disk space and the log."
+    },
     "shopping_list_unavailable": {
       "message": "The shopping list is not available. Check the settings of Recipe Collection."
     }

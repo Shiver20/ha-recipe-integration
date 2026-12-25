@@ -6,7 +6,7 @@
   "added_one": "{count} Zutat steht auf „{list}“",
   "added_other": "{count} Zutaten stehen auf „{list}“",
   "amount": "Menge",
-  "amount_invalid": "Gib eine Zahl ein, zum Beispiel 1,5 oder 1/2",
+  "amount_invalid": "Gib eine Zahl ein, zum Beispiel 1,5, 1/2 oder 1000",
   "ask_admin": "Das kann ein Administrator in den Einstellungen der Integration tun.",
   "back": "Zurück zu allen Rezepten",
   "cancel": "Abbrechen",

@@ -12,6 +12,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerator
 
+from custom_components.recipe_collection.storage import RecipeNotSavedError
 from homeassistant.core import HomeAssistant
 
 
@@ -118,6 +119,23 @@ async def test_a_bad_file_keeps_the_old_photo(
     with patch.object(Path, "write_bytes", side_effect=OSError("disk full")):
         response = await client.post(_url(recipe_id), data=_photo())
     assert (await response.json())["code"] == "image_not_saved"
+    assert sorted(images.iterdir()) == before
+
+
+async def test_a_recipe_that_cannot_be_saved_keeps_the_old_photo(
+    hass_client: ClientSessionGenerator, init_integration: MockConfigEntry, recipe_id: str, images: Path
+) -> None:
+    """The old photo is deleted only once the recipe on disk refers to the new one."""
+    client = await hass_client()
+    await client.post(_url(recipe_id), data=_photo())
+    before = sorted(images.iterdir())
+
+    storage: Any = init_integration.runtime_data
+    with patch.object(storage, "_async_commit", side_effect=RecipeNotSavedError):
+        response = await client.post(_url(recipe_id), data=_photo("blue"))
+
+    assert response.status == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert (await response.json())["code"] == "recipe_not_saved"
     assert sorted(images.iterdir()) == before
 
 

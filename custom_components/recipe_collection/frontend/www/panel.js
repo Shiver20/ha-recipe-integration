@@ -1,4 +1,5 @@
 import { define } from "./define.js";
+import { translateError } from "./errors.js";
 import { icon } from "./icons.js";
 import "./ingredient-list.js";
 import { fromBase64, photoKeeper } from "./photo.js";
@@ -52,7 +53,23 @@ class RecipeCollectionPanel extends LitElement {
     if (this.hasUpdated) this._load();
   }
 
+  /**
+   * Keep the form when the back button would throw away unsaved changes, and ask.
+   *
+   * Home Assistant has left the address of the form by now, so it is added again. Going back once more then leaves.
+   */
+  _holdForm(before) {
+    const form = this.renderRoot.querySelector("recipe-collection-form");
+    const confirmed = this._leaving;
+    this._leaving = false;
+    if (confirmed || !form?.unsaved) return;
+    this.route = before;
+    this._goTo(this._url(before.path));
+    form.askToLeave(() => history.back());
+  }
+
   willUpdate(changed) {
+    if (changed.get("route")) this._holdForm(changed.get("route"));
     if (changed.has("hass")) {
       this.style.colorScheme = this.hass.themes?.darkMode ? "dark" : "light";
       const language = languageOf(this.hass);
@@ -69,16 +86,26 @@ class RecipeCollectionPanel extends LitElement {
   }
 
   updated(changed) {
-    if (changed.has("route")) window.scrollTo(0, this._view.name === "list" ? this._listScroll : 0);
+    if (changed.has("route") && changed.get("route")?.path !== this.route?.path) {
+      window.scrollTo(0, this._view.name === "list" ? this._listScroll : 0);
+    }
+  }
+
+  async _call(message) {
+    try {
+      return await this.hass.callWS(message);
+    } catch (error) {
+      throw await translateError(this.hass, error);
+    }
   }
 
   async _load() {
     this._error = undefined;
     this._loadShoppingList();
     try {
-      this._recipes = (await this.hass.callWS({ type: `${API}/list` })).map(this._keepPhoto);
+      this._recipes = (await this._call({ type: `${API}/list` })).map(this._keepPhoto);
     } catch (error) {
-      this._error = error.message ?? String(error);
+      this._error = error.message;
     }
   }
 
@@ -93,7 +120,7 @@ class RecipeCollectionPanel extends LitElement {
 
   async _save(id, fields) {
     const message = id ? { type: `${API}/update`, recipe_id: id } : { type: `${API}/create` };
-    const saved = await this.hass.callWS({ ...message, recipe: fields });
+    const saved = await this._call({ ...message, recipe: fields });
     this._replace(saved);
     return saved;
   }
@@ -104,12 +131,18 @@ class RecipeCollectionPanel extends LitElement {
       body: photo,
     });
     const answer = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(answer.message ?? `HTTP ${response.status}`);
+    if (!response.ok) {
+      throw await translateError(this.hass, {
+        message: answer.message ?? `HTTP ${response.status}`,
+        translation_domain: "recipe_collection",
+        translation_key: answer.code,
+      });
+    }
     this._replace(answer);
   }
 
   async _import(url) {
-    const answer = await this.hass.callWS({ type: "recipe_collection/import", url });
+    const answer = await this._call({ type: "recipe_collection/import", url });
     return {
       recipe: answer.recipe,
       photo: answer.image ? fromBase64(answer.image) : undefined,
@@ -117,12 +150,17 @@ class RecipeCollectionPanel extends LitElement {
     };
   }
 
+  async _addToList(items) {
+    const { added, error } = await this._call({ type: `${SHOPPING_API}/add`, items });
+    return { added, error: error && (await translateError(this.hass, error)).message };
+  }
+
   _replace(saved) {
     this._recipes = [...this._recipes.filter((recipe) => recipe.id !== saved.id), this._keepPhoto(saved)];
   }
 
   async _remove(id) {
-    await this.hass.callWS({ type: `${API}/delete`, recipe_id: id });
+    await this._call({ type: `${API}/delete`, recipe_id: id });
     this._recipes = this._recipes.filter((recipe) => recipe.id !== id);
     this._navigate("", { replace: true });
   }
@@ -133,7 +171,12 @@ class RecipeCollectionPanel extends LitElement {
 
   _navigate(path, { replace = false } = {}) {
     if (this._view.name === "list") this._listScroll = window.scrollY;
-    history[replace ? "replaceState" : "pushState"](null, "", this._url(path));
+    this._leaving = true;
+    this._goTo(this._url(path), replace);
+  }
+
+  _goTo(address, replace = false) {
+    history[replace ? "replaceState" : "pushState"](null, "", address);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
   }
 
@@ -273,7 +316,7 @@ class RecipeCollectionPanel extends LitElement {
                 .language=${this._language}
                 .list=${this._shoppingList}
                 .isAdmin=${Boolean(this.hass.user?.is_admin)}
-                .onAdd=${(items) => this.hass.callWS({ type: `${SHOPPING_API}/add`, items })}
+                .onAdd=${(items) => this._addToList(items)}
               ></recipe-collection-ingredients>`
             : nothing
         }
