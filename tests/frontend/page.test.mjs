@@ -18,6 +18,15 @@ test("amounts are read the way people write them", () => {
   for (const text of ["viel", "-1", "1/0", "2-3", "1,2,3"]) assert.ok(Number.isNaN(parseAmount(text)), text);
 });
 
+test("a separator in front of three digits is only read where it is clear", () => {
+  assert.equal(parseAmount("1.000", "g"), 1000);
+  assert.equal(parseAmount("1,500", " ML "), 1500);
+  assert.equal(parseAmount("0,125", "l"), 0.125);
+  assert.equal(parseAmount("1⅞"), 1.875);
+  for (const unit of ["kg", ""]) assert.ok(Number.isNaN(parseAmount("1.500", unit)), unit);
+  assert.equal(fromRow({ ...emptyRow(), amount: "1.000", unit: "g", name: "Mehl" }, "de").menge, 1000);
+});
+
 test("amounts are shown in the user's language", () => {
   assert.equal(amountText({ menge: 1.5, einheit: "l" }, "de"), "1,5 l");
   assert.equal(amountText({ menge: 1.5, einheit: "l" }, "en"), "1.5 l");
@@ -143,4 +152,59 @@ test("an update loaded into an open tab does not register a component twice", as
   for (const name of ["panel.js", "recipe-form.js", "ingredient-list.js"]) {
     assert.ok(!read(name).includes("customElements.define"), name);
   }
+});
+
+test("errors are shown in the user's language, or in English without a translation", async () => {
+  const { translateError } = await load("errors.js");
+  const texts = { "component.recipe_collection.exceptions.gone.message": "Weg: {id}" };
+  const hass = {
+    loadBackendTranslation: async () => (key, values) => texts[key]?.replace("{id}", values.id) ?? "",
+  };
+  const error = { message: "Gone", translation_domain: "recipe_collection", translation_key: "gone" };
+  const translated = await translateError(hass, { ...error, translation_placeholders: { id: 7 } });
+  assert.deepEqual([translated.message, translated.translation_key], ["Weg: 7", "gone"]);
+  assert.equal((await translateError(hass, { ...error, translation_key: "other" })).message, "Gone");
+  assert.equal((await translateError({}, error)).message, "Gone");
+  assert.equal((await translateError(hass, new Error("Lost"))).message, "Lost");
+});
+
+test("a link in the sidebar asks before it throws away unsaved changes", async () => {
+  const { guardLinks } = await load("leave-guard.js");
+  const listeners = {};
+  const went = [];
+  globalThis.window = {
+    addEventListener: (type, call) => (listeners[type] = call),
+    removeEventListener: (type) => delete listeners[type],
+    dispatchEvent: () => {},
+  };
+  globalThis.location = { origin: "http://ha" };
+  globalThis.history = { pushState: (_state, _title, url) => went.push(url) };
+  let dirty = true;
+  const questions = [];
+  const end = guardLinks(
+    () => dirty,
+    (leave) => questions.push(leave)
+  );
+  /** Return whether the click was kept from Home Assistant. */
+  const click = (link, keys = {}) => {
+    let stopped = false;
+    const path = [{ localName: "span" }, { localName: "a", target: "", ...link }];
+    const stop = () => (stopped = true);
+    listeners.click({ button: 0, composedPath: () => path, preventDefault: stop, stopImmediatePropagation: stop, ...keys });
+    return stopped;
+  };
+
+  assert.ok(click({ href: "http://ha/energy" }));
+  assert.deepEqual(went, []);
+  questions[0]();
+  assert.deepEqual(went, ["http://ha/energy"]);
+
+  assert.ok(!click({ href: "http://ha/energy" }, { ctrlKey: true }));
+  assert.ok(!click({ href: "https://www.chefkoch.de/", target: "_blank" }));
+  assert.ok(!click({ href: "" }));
+  dirty = false;
+  assert.ok(!click({ href: "http://ha/energy" }));
+  assert.equal(questions.length, 1);
+  end();
+  assert.deepEqual(listeners, {});
 });

@@ -5,7 +5,17 @@ import re
 
 from .recipe import Ingredient
 
-FRACTION_SIGNS = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅛": "1/8"}
+FRACTION_SIGNS = {
+    "½": "1/2",
+    "⅓": "1/3",
+    "⅔": "2/3",
+    "¼": "1/4",
+    "¾": "3/4",
+    "⅛": "1/8",
+    "⅜": "3/8",
+    "⅝": "5/8",
+    "⅞": "7/8",
+}
 
 # Singular and plural; a unit that is not listed stays part of the name, where it does no harm.
 UNITS = (
@@ -28,7 +38,11 @@ PLURAL = dict(UNITS)
 WITHOUT_AMOUNT = ("n. B.", "etwas", "evtl.", "einige", "wenig")
 
 NUMBER = r"\d+\s+\d+/\d+|\d+/\d+|\d+(?:[.,]\d+)?"
-AMOUNT = re.compile(rf"({NUMBER})(?!\d|\s*[-\u2013/]\s*\d|[.,]\d)\s*(.+)", re.DOTALL)
+# No second number may follow, as in "2-3", "2 bis 3" or "1 1/2 - 2".
+AMOUNT = re.compile(rf"({NUMBER})(?!\d|[.,]\d|\s+\d+/\d|\s*(?:[-\u2013/]|bis|to|oder|or)\s*\d)\s*(.+)", re.DOTALL)
+# "1.000 g" is a thousand, but "1.500 kg" is one and a half in English and more than a kitchen holds in German.
+THREE_DIGITS = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
+SMALL_UNIT = re.compile(r"(?:m?g|ml|gramm?|grams?|milliliters?)\b", re.IGNORECASE)
 SPOONFUL = re.compile(r"([ET]L), (gestr\.|gehäuft|geh\.) (.+)", re.IGNORECASE | re.DOTALL)
 ENDING = "nen|en|er|es|se|e|n|s"
 OPTIONAL_ENDING = re.compile(rf"(?<=[^\W\d_])(?:\(({ENDING})\)|/({ENDING})\b)")
@@ -43,10 +57,10 @@ def parse_ingredient(text: str, factor: Fraction = Fraction(1)) -> Ingredient:
 
     """
     text = " ".join(text.replace("\u00ad", "").split())
-    normal = re.sub("[½⅓⅔¼¾⅛]", lambda sign: f" {FRACTION_SIGNS[sign[0]]}", text).strip()
+    normal = re.sub(f"[{''.join(FRACTION_SIGNS)}]", lambda sign: f" {FRACTION_SIGNS[sign[0]]}", text).strip()
 
     if match := AMOUNT.fullmatch(normal):
-        amount = _number(match[1])
+        amount = _number(match[1], match[2])
         if amount is None:
             return Ingredient(originaltext=text)
         if factor != 1:
@@ -60,7 +74,7 @@ def parse_ingredient(text: str, factor: Fraction = Fraction(1)) -> Ingredient:
             name=_resolve_endings(name, many=unit is not None or amount > 1),
         )
 
-    if not text or text[0].isdigit():
+    if not text or text[0].isnumeric():
         return Ingredient(originaltext=text)
     for prefix in WITHOUT_AMOUNT:
         if text.lower().startswith(f"{prefix.lower()} "):
@@ -70,8 +84,10 @@ def parse_ingredient(text: str, factor: Fraction = Fraction(1)) -> Ingredient:
     return Ingredient(originaltext=text, name=_resolve_endings(text, many=True))
 
 
-def _number(text: str) -> float | None:
-    """Return the number, or None for a division by zero."""
+def _number(text: str, rest: str) -> float | None:
+    """Return the number in front of the rest, or None for a division by zero or an unclear separator."""
+    if THREE_DIGITS.fullmatch(text):
+        return float(re.sub("[.,]", "", text)) if SMALL_UNIT.match(rest) else None
     try:
         return float(sum(Fraction(part) for part in text.replace(",", ".").split()))
     except ZeroDivisionError:

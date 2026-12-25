@@ -12,7 +12,12 @@ from aiohttp import web
 from aiohttp.hdrs import CACHE_CONTROL
 
 from custom_components.recipe_collection.const import DOMAIN
-from custom_components.recipe_collection.storage import ImageError, RecipeCollectionStorage, RecipeNotFoundError
+from custom_components.recipe_collection.storage import (
+    ImageError,
+    RecipeCollectionStorage,
+    RecipeNotFoundError,
+    RecipeNotSavedError,
+)
 from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import HomeAssistant, callback
@@ -78,6 +83,8 @@ class RecipePhotoView(HomeAssistantView):
             return self.json_message(str(err), HTTPStatus.NOT_FOUND, err.translation_key)
         except ImageError as err:
             return self.json_message(str(err), HTTPStatus.BAD_REQUEST, err.translation_key)
+        except RecipeNotSavedError as err:
+            return self.json_message(str(err), HTTPStatus.INTERNAL_SERVER_ERROR, err.translation_key)
         return self.json(async_present(request.app[KEY_HASS], recipe))
 
 

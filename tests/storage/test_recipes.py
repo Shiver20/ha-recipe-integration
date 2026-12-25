@@ -2,13 +2,15 @@
 
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_test_home_assistant
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.recipe_collection.storage import RecipeCollectionStorage
+from custom_components.recipe_collection.storage import RecipeCollectionStorage, RecipeNotSavedError
 from homeassistant.core import HomeAssistant
+from homeassistant.util.file import WriteError
 
 CAKE: dict[str, Any] = {"titel": "Käsekuchen", "zutaten": [{"originaltext": "4 Eier", "menge": 4.0, "name": "Eier"}]}
 
@@ -52,3 +54,26 @@ async def test_a_change_is_saved_before_the_command_answers(
     await hass.config_entries.async_reload(init_integration.entry_id)
     await client.send_json_auto_id({"type": "recipe_collection/recipes/list"})
     assert (await client.receive_json())["result"] == [created]
+
+
+@pytest.mark.parametrize("error", [WriteError("disk full"), OSError("read-only")])
+async def test_a_change_that_cannot_be_written_does_not_happen(tmp_path: Path, error: Exception) -> None:
+    """Home Assistant only logs a failed write, so without a check the change would be lost at the next restart."""
+    async with async_test_home_assistant(config_dir=str(tmp_path)) as hass:
+        storage = RecipeCollectionStorage(hass)
+        await storage.async_load()
+        cake = await storage.async_create(CAKE)
+
+        with patch("homeassistant.helpers.storage.write_utf8_file_atomic", side_effect=error):
+            for change in (
+                storage.async_create({"titel": "Neu"}),
+                storage.async_update(cake.id, {"titel": "Anders"}),
+                storage.async_delete(cake.id),
+            ):
+                with pytest.raises(RecipeNotSavedError):
+                    await change
+        assert storage.recipes == [cake]
+
+        changed = await storage.async_update(cake.id, {"titel": "Anders"})
+        assert storage.recipes == [changed]
+        await hass.async_stop(force=True)

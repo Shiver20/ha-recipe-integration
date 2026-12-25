@@ -26,6 +26,7 @@ custom_components/recipe_collection/
 │   ├── images.py            # Shrinks, writes and deletes the photos
 │   └── recipes.py           # RecipeCollectionStorage on Home Assistant's Store
 ├── translations/            # Localization files
+│   ├── de.json              # German translations
 │   └── en.json              # English translations
 └── web_api/                 # What the recipe page calls
     ├── entry.py             # Finds the loaded entry or answers with an error
@@ -54,8 +55,9 @@ shape to learn. Only an ingredient's `originaltext` is certain to exist.
 
 `RecipeCollectionStorage` holds every recipe in memory and is the config entry's `runtime_data`. It assigns the ID and
 the timestamps, and writes the whole collection to `.storage/recipe_collection.recipes` on each change, before the
-caller gets its answer. Home Assistant's `Store` logs a failed write instead of raising, so a full disk shows up in
-the log and not in the command's response.
+caller gets its answer. Home Assistant's `Store` only logs a failed write. A small subclass raises
+`RecipeNotSavedError` instead, and the recipes in memory change only after the write, so memory and disk agree. One
+lock keeps two changes from overwriting each other.
 
 A photo becomes two JPEG files in `<config>/recipe_collection/images`, one for the tile and one for the recipe, and the
 recipe's `bild` holds their ID. Only pixels are copied, so no metadata survives. A new photo gets a new ID, and the old
@@ -133,6 +135,8 @@ and still load a new version at once.
 | `panel.js`                | List, search and recipe; the only file that sends commands    |
 | `recipe-form.js`          | The form; reports to the panel through `onSave` and the like  |
 | `ingredient-list.js`      | Portions, checkboxes and the button for the shopping list     |
+| `leave-guard.js`          | Asks before a link or closing the tab discards the form       |
+| `errors.js`               | Finds the translation of an error                             |
 | `define.js`               | Registers a component, unless an older version is in the tab  |
 | `ingredients.js`          | Reads, shows and converts amounts, without any interface      |
 | `photo.js`                | Turns the chosen file into a JPEG, and keeps signed addresses |
@@ -143,6 +147,11 @@ and still load a new version at once.
 There is no build step: the browser loads the files as they are. The texts are not in `translations/`, because
 hassfest accepts no keys of our own there. A component property must never carry the name of a DOM method: Lit calls
 `remove()` on the form when the user leaves it, and a property of that name would run instead.
+
+Home Assistant answers with errors in English and names the translation, which `errors.js` looks up in
+`translations/`. The back button cannot be stopped: browsers call the listeners on `window` in the order they were
+added, and Home Assistant's comes first. The panel therefore keeps the form when its route changes, and adds the
+address of the form again.
 
 ## Data Flow
 

@@ -36,7 +36,7 @@ The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assist
 2. Enter a title. Everything else, such as a photo, is optional.
 3. Enter amount, unit, and name for each ingredient. The Enter key takes you to the next field, and after the name it adds another ingredient.
 4. Write the preparation with one step per line.
-5. Select **Save**.
+5. Select **Save**. If you leave the form without saving, the page asks before it discards your changes.
 
 [EXAMPLES.md](./EXAMPLES.md) shows which amounts the form understands.
 
@@ -69,7 +69,7 @@ Your recipes stay in the file `.storage/recipe_collection.recipes` and your phot
 
 ### A recipe is not saved
 
-The form keeps what you entered and shows the reason. Check the connection to Home Assistant and select **Save** again.
+The form keeps what you entered and shows the reason. Check the connection to Home Assistant and its free disk space, and select **Save** again.
 
 ### The page looks unchanged after an update
 

@@ -1,6 +1,7 @@
 import { define } from "./define.js";
 import { icon } from "./icons.js";
 import { emptyRow, fromRow, isEmptyRow, parseAmount, toRow } from "./ingredients.js";
+import { guardLinks } from "./leave-guard.js";
 import { toJpeg } from "./photo.js";
 import { linkIn, toLines } from "./recipes.js";
 import { styles } from "./styles.js";
@@ -76,8 +77,17 @@ class RecipeForm extends LitElement {
     }
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this._endGuard = guardLinks(
+      () => this._dirty,
+      (leave) => this.askToLeave(leave)
+    );
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    this._endGuard();
     URL.revokeObjectURL(this._preview);
   }
 
@@ -272,10 +282,7 @@ class RecipeForm extends LitElement {
         enterkeyhint="next"
         autocomplete="off"
         .value=${row[field]}
-        @input=${(event) => {
-          event.target.setCustomValidity("");
-          this._setRow(index, field, event.target.value);
-        }}
+        @input=${(event) => this._setRow(index, field, event.target.value)}
       />`;
     return html`<div class="row">
       ${cell("amount", t("amount"))} ${cell("unit", t("unit"))} ${cell("name", t("ingredient"))}
@@ -313,7 +320,7 @@ class RecipeForm extends LitElement {
   }
 
   updated(changed) {
-    if (changed.has("_question")) this.renderRoot.querySelector("dialog")?.showModal();
+    if (changed.has("_question")) this.renderRoot.querySelector("dialog:not([open])")?.showModal();
     if (changed.has("_error") && this._error) {
       this.renderRoot.querySelector(".error").scrollIntoView({ block: "center" });
     }
@@ -331,16 +338,19 @@ class RecipeForm extends LitElement {
     if (name !== "quelle_url") this._edited = true;
   }
 
+  /** Any change can settle a complaint about another field, and the browser submits no form that has one. */
+  _setRows(rows) {
+    for (const input of this.renderRoot.querySelectorAll(".row input")) input.setCustomValidity("");
+    this._set("rows", rows);
+  }
+
   _setRow(index, field, value) {
-    this._set(
-      "rows",
-      this._fields.rows.map((row, position) => (position === index ? { ...row, [field]: value } : row))
-    );
+    this._setRows(this._fields.rows.map((row, position) => (position === index ? { ...row, [field]: value } : row)));
   }
 
   _removeRow(index) {
     const rows = this._fields.rows.filter((_, position) => position !== index);
-    this._set("rows", rows.length ? rows : [emptyRow()]);
+    this._setRows(rows.length ? rows : [emptyRow()]);
   }
 
   async _addRow() {
@@ -366,7 +376,7 @@ class RecipeForm extends LitElement {
     this.renderRoot.querySelectorAll(".row").forEach((element, index) => {
       const row = this._fields.rows[index];
       const [amount, name] = [element.querySelector(".amount"), element.querySelector(".name")];
-      amount.setCustomValidity(Number.isNaN(parseAmount(row.amount)) ? this.t("amount_invalid") : "");
+      amount.setCustomValidity(Number.isNaN(parseAmount(row.amount, row.unit)) ? this.t("amount_invalid") : "");
       name.setCustomValidity(!isEmptyRow(row) && !row.name.trim() ? this.t("ingredient_missing") : "");
     });
     return this.renderRoot.querySelector("form").reportValidity();
@@ -390,7 +400,7 @@ class RecipeForm extends LitElement {
       // Remembered, so that another try after a failed photo does not create the recipe twice.
       this._savedId = saved.id;
       if (this._photo !== undefined) await this._run(() => this.onSavePhoto(saved.id, this._photo), "photo_failed");
-      if (!this._error) this.onDone(saved.id);
+      if (!this._error && this.isConnected) this.onDone(saved.id);
     });
   }
 
@@ -411,12 +421,23 @@ class RecipeForm extends LitElement {
       this.onClose();
       return;
     }
+    this.askToLeave(() => this.onClose());
+  }
+
+  get unsaved() {
+    return this._dirty;
+  }
+
+  askToLeave(leave) {
     const { t } = this;
     this._question = {
       title: t("discard_question"),
       warning: t("discard_warning"),
       action: t("discard"),
-      run: () => this.onClose(),
+      run: () => {
+        this._dirty = false;
+        leave();
+      },
     };
   }
 

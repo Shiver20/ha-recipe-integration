@@ -13,7 +13,7 @@ Amount and unit are optional. An ingredient only needs a name.
 | `½`     | `l`        | Milk            | Milk, **0.5 l**               |
 |         | `to taste` | Salt and pepper | Salt and pepper, **to taste** |
 
-You can write decimals with a point or a comma. Ranges such as `2-3` are not an amount, so write them as part of the name.
+You can write decimals with a point or a comma. `1.000 g` and `1,000 g` both mean a thousand grams. With units such as `kg`, write `1000` or `1.5`, because `1.500` could mean either. Ranges such as `2-3` are not an amount, so write them as part of the name.
 
 ## Portions and the shopping list
 
