@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/Shiver20/ha-recipe-integration/compare/v0.1.2...v0.1.3) (2026-12-25)
+
+
+### 🎉 What's new
+
+* **storage:** implement error handling for recipe saving failures ([#5](https://github.com/Shiver20/ha-recipe-integration/issues/5)) ([34c85ac](https://github.com/Shiver20/ha-recipe-integration/commit/34c85acce990b2e5884438193a0643390eee01e3))
+
 ## [0.1.2](https://github.com/Shiver20/ha-recipe-integration/compare/v0.1.1...v0.1.2) (2026-12-25)
 
 
