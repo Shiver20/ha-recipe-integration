@@ -92,6 +92,8 @@ CLAUDE.md
 # .agents/skills/blueprint-scaffold/
 #
 # See .agents/README.md → "Customizing in your own repository".
+.agents/skills/blueprint-scaffold/
+.agents/skills/blueprint-import/
 
 # ── Project governance ────────────────────────────────────────
 # Shipped once with the blueprint, then owned by the integration maintainer.
