@@ -16,6 +16,27 @@
     "image_too_large": {
       "message": "The photo has more than 50 megapixels."
     },
+    "import_blocked": {
+      "message": "This link leads into a home network. Only public websites can be imported."
+    },
+    "import_invalid_url": {
+      "message": "This is not a link to a website."
+    },
+    "import_no_recipe": {
+      "message": "There is no recipe on this page that can be read."
+    },
+    "import_not_found": {
+      "message": "This page does not exist."
+    },
+    "import_refused": {
+      "message": "The website refuses the request."
+    },
+    "import_too_large": {
+      "message": "The page is too large."
+    },
+    "import_unreachable": {
+      "message": "The website cannot be reached."
+    },
     "not_set_up": {
       "message": "Recipe Collection is not set up."
     },

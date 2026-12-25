@@ -63,8 +63,8 @@ filterwarnings = [
 ]
 
 [tool.codespell]
-# German field names from docs/PLAN.md. script/spell would otherwise rename them in the code.
-ignore-words-list = "titel"
+# German field names from docs/PLAN.md and units. script/spell would otherwise rename them in the code.
+ignore-words-list = "bund,dosen,paket,stange,titel"
 skip = "*.min.js"
 
 [tool.coverage.run]

@@ -27,6 +27,10 @@ export const toJpeg = async (file) => {
   }
 };
 
+/** Turn the picture of an imported recipe into a file, as if the user had picked it. */
+export const fromBase64 = (data) =>
+  new Blob([Uint8Array.from(atob(data), (sign) => sign.charCodeAt(0))], { type: "image/jpeg" });
+
 const KEEP_FOR = 12 * 60 * 60 * 1000;
 
 /**

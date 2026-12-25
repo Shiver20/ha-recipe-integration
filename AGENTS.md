@@ -179,6 +179,12 @@ through `web_api/`. `api/` is for fetching recipe pages, and a coordinator exist
 
 Source: docs/development/decisions/20261224-local-collection-layout.md
 
+Download an address a user entered only through `RecipePageClient` in `api/`, never through Home Assistant's shared
+session: the client refuses addresses inside the home network. `recipe-scrapers` gets the text, never the address to
+fetch itself.
+
+Source: docs/development/decisions/20261224-link-import-library.md
+
 Top-level modules beside these: `config_flow.py` (only a discovery shim; the real flow lives in
 `config_flow_handler/`), `diagnostics.py`, `repairs.py`, and — when the integration provides them — `trigger.py` /
 `condition.py` with their `triggers.yaml` / `conditions.yaml`, and the platform modules Home Assistant looks up by

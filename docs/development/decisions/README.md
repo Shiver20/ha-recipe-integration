@@ -7,9 +7,10 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                  | Decision                                                                 | Rule        |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------- |
-| [20261224-local-collection-layout](20261224-local-collection-layout.md) | Lay the integration out as a local collection instead of a polled device | `AGENTS.md` |
+| Record                                                                  | Decision                                                                     | Rule        |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------- |
+| [20261224-local-collection-layout](20261224-local-collection-layout.md) | Lay the integration out as a local collection instead of a polled device     | `AGENTS.md` |
+| [20261224-link-import-library](20261224-link-import-library.md)         | Read recipe pages with recipe-scrapers, and download them with an own client | `AGENTS.md` |
 
 ## History
 

@@ -45,6 +45,14 @@ const endOf = (word, part) => (word.includes(part) ? word.lastIndexOf(part) + pa
 /** Return the site a link leads to, such as "chefkoch.de". */
 export const siteOf = (url) => (URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url);
 
+/** Find the link in what the user pasted, which on a phone is often a whole sentence; empty when there is none. */
+export const linkIn = (text) => {
+  const found =
+    /https?:\/\/\S+/i.exec(text)?.[0] ?? (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(text.trim()) ? text.trim() : "");
+  const url = found && !/^https?:/i.test(found) ? `https://${found}` : found;
+  return URL.canParse(url) ? url : "";
+};
+
 export const toLines = (text) =>
   text
     .split("\n")

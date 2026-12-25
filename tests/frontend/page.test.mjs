@@ -8,7 +8,7 @@ const read = (name) => readFileSync(new URL(name, WWW), "utf8");
 
 const { amountText, emptyRow, fromRow, hasFixedAmount, isEmptyRow, parseAmount, scale, shoppingItem, toRow } =
   await load("ingredients.js");
-const { findRecipes, illustrate, siteOf, toLines } = await load("recipes.js");
+const { findRecipes, illustrate, linkIn, siteOf, toLines } = await load("recipes.js");
 
 const recipe = (titel, zutaten = [], tags = []) => ({ id: titel, titel, zutaten, tags });
 
@@ -90,6 +90,14 @@ test("photo addresses stay the same for hours, so that photos are not loaded aga
   context.mock.timers.tick(13 * 60 * 60 * 1000);
   assert.equal(signed("a", "third"), "third");
   assert.deepEqual(keep({ bild: null }), { bild: null });
+});
+
+test("a link is found in whatever was pasted", () => {
+  const url = "https://www.chefkoch.de/rezepte/1/Suppe.html";
+  assert.equal(linkIn(` ${url}\n`), url);
+  assert.equal(linkIn(`Schau mal, lecker: ${url} Gruß`), url);
+  assert.equal(linkIn("chefkoch.de/rezepte/1"), "https://chefkoch.de/rezepte/1");
+  for (const text of ["", "Nudeln mit Soße", "javascript:alert(1)", "https://"]) assert.equal(linkIn(text), "", text);
 });
 
 test("steps and sources are cleaned up", () => {

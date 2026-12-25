@@ -21,7 +21,7 @@ Eine Custom Integration mit eigener Seite in der Seitenleiste. Rezepte lassen si
 | Oberfläche    | Eigenes Panel in der Seitenleiste                             | Mehr Platz als eine Dashboard-Karte                                     |
 | Daten         | Home Assistant `Store` (JSON)                                 | Reicht für eine private Sammlung, keine Datenbank nötig                 |
 | Bilder        | Verkleinerte Dateien im Config-Ordner, nicht in `/config/www` | `/config/www` ist ohne Login abrufbar                                   |
-| Import        | `recipe-scrapers`                                             | Muss nicht selbst gepflegt werden                                       |
+| Import        | `recipe-scrapers`, Abruf mit eigenem Client                   | [Begründung](development/decisions/20261224-link-import-library.md)     |
 | Einkaufsliste | Aktion `todo.add_item`, Zielliste einstellbar                 | Funktioniert mit verschiedenen To-do-Listen                             |
 | Rechte        | Alle angemeldeten Nutzer dürfen Rezepte bearbeiten            | Nicht nur Admins sollen Rezepte pflegen                                 |
 | Aufbau        | `logic/`, `storage/`, `web_api/`, `frontend/`                 | [Begründung](development/decisions/20261224-local-collection-layout.md) |
@@ -82,11 +82,11 @@ Neue Entscheidungen hier ergänzen, damit sie nicht in jeder Sitzung neu diskuti
 
 ### 5. Link-Import
 
-- [ ] Chefkoch-Link auslesen, inklusive Bild
-- [ ] Vorschau im selben Formular wie bei der manuellen Eingabe
-- [ ] Verständliche Meldung, wenn der Import scheitert
-- [ ] Interne Netzwerkadressen gesperrt, auch nach Weiterleitungen
-- [ ] Tests mit gespeicherten Beispielseiten, ohne Internet
+- [x] Chefkoch-Link auslesen, inklusive Bild
+- [x] Vorschau im selben Formular wie bei der manuellen Eingabe
+- [x] Verständliche Meldung, wenn der Import scheitert
+- [x] Interne Netzwerkadressen gesperrt, auch nach Weiterleitungen
+- [x] Tests mit gespeicherten Beispielseiten, ohne Internet
 
 **Fertig, wenn:** Fünf verschiedene Chefkoch-Rezepte korrekt ankommen.
 

@@ -1,7 +1,7 @@
 import { define } from "./define.js";
 import { icon } from "./icons.js";
 import "./ingredient-list.js";
-import { photoKeeper } from "./photo.js";
+import { fromBase64, photoKeeper } from "./photo.js";
 import "./recipe-form.js";
 import { findRecipes, illustrate, siteOf } from "./recipes.js";
 import { loadStrings } from "./strings.js";
@@ -108,6 +108,15 @@ class RecipeCollectionPanel extends LitElement {
     this._replace(answer);
   }
 
+  async _import(url) {
+    const answer = await this.hass.callWS({ type: "recipe_collection/import", url });
+    return {
+      recipe: answer.recipe,
+      photo: answer.image ? fromBase64(answer.image) : undefined,
+      imageFailed: answer.image_failed,
+    };
+  }
+
   _replace(saved) {
     this._recipes = [...this._recipes.filter((recipe) => recipe.id !== saved.id), this._keepPhoto(saved)];
   }
@@ -154,6 +163,7 @@ class RecipeCollectionPanel extends LitElement {
       .recipe=${recipe}
       .t=${t}
       .language=${this._language}
+      .onImport=${(url) => this._import(url)}
       .onSave=${(savedId, fields) => this._save(savedId, fields)}
       .onSavePhoto=${(savedId, photo) => this._savePhoto(savedId, photo)}
       .onDone=${(savedId) => this._navigate(`/recipe/${savedId}`, { replace: true })}

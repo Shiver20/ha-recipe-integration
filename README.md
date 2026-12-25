@@ -27,6 +27,7 @@ Recipe Collection adds a page for your own recipes to the Home Assistant sidebar
 ## ✨ Features
 
 - **Recipes at a glance**: Every recipe is a tile with its cooking time
+- **Import from a link**: Paste a link from Chefkoch or another recipe site, check the result, and save it with its photo
 - **Photos**: Take a picture with your phone or choose one from the gallery
 - **Search**: Find recipes by title or ingredient
 - **Shopping list**: Choose the number of portions and put the ingredients you need on any to-do list
@@ -74,7 +75,7 @@ Or go to **Settings** > **Devices & services**, select **Add integration**, and 
 
 ## Using the page
 
-Open **Recipes** in the sidebar and select **New** to enter a recipe. Only the title is required. Select a tile to read a recipe, and the pencil to edit or delete it.
+Open **Recipes** in the sidebar and select **New** to enter a recipe. Only the title is required. To take a recipe from a website, enter its address under **Link to the source** and select **Load**. Select a tile to read a recipe, and the pencil to edit or delete it.
 
 To use the shopping list, choose a to-do list once: go to **Settings** > **Devices & services** > **Recipe Collection** and select **Configure**.
 
@@ -82,7 +83,7 @@ More in the user guide: [getting started](docs/user/GETTING_STARTED.md), [config
 
 ## Known limitations
 
-- Recipes are entered by hand. Importing from a link is planned.
+- Importing works for sites that publish their recipes in the common format for search engines. Pages behind a login or a paywall cannot be read.
 - Each recipe has one photo. Without one, the tile shows an icon that matches the title.
 - The same ingredient from two recipes appears twice on the shopping list. Amounts are not added up.
 - The integration provides no entities and no actions, so automations cannot use recipes.

@@ -2,7 +2,7 @@ import { define } from "./define.js";
 import { icon } from "./icons.js";
 import { emptyRow, fromRow, isEmptyRow, parseAmount, toRow } from "./ingredients.js";
 import { toJpeg } from "./photo.js";
-import { toLines } from "./recipes.js";
+import { linkIn, toLines } from "./recipes.js";
 import { styles } from "./styles.js";
 import { LitElement, css, html, nothing } from "./vendor/lit-core.min.js";
 
@@ -29,7 +29,7 @@ const fieldsOf = (recipe, language) => ({
 /**
  * The form to add or edit a recipe.
  *
- * Calls `onSave(id, fields)`, which resolves to the stored recipe, then `onSavePhoto(id, photo)` if the photo changed,
+ * `onImport(url)` resolves to `{ recipe, photo, imageFailed }`, which replaces what is in the form. Calls `onSave(id, fields)`, which resolves to the stored recipe, then `onSavePhoto(id, photo)` if the photo changed,
  * with null to remove it, and `onDone(id)`. It shows their rejections and those of `onDelete()`. `onClose()` is for
  * leaving without saving.
  */
@@ -38,6 +38,7 @@ class RecipeForm extends LitElement {
     recipe: { attribute: false },
     t: { attribute: false },
     language: { attribute: false },
+    onImport: { attribute: false },
     onSave: { attribute: false },
     onSavePhoto: { attribute: false },
     onDone: { attribute: false },
@@ -49,13 +50,18 @@ class RecipeForm extends LitElement {
     _question: { state: true },
     _photo: { state: true },
     _photoError: { state: true },
+    _importing: { state: true },
+    _importError: { state: true },
+    _imported: { state: true },
   };
 
   constructor() {
     super();
     this._fields = blank();
     this._dirty = false;
+    this._edited = false;
     this._busy = false;
+    this._importing = false;
   }
 
   willUpdate(changed) {
@@ -64,6 +70,9 @@ class RecipeForm extends LitElement {
       this._savedId = this.recipe?.id;
       this._setPhoto(undefined);
       this._dirty = false;
+      this._edited = false;
+      this._imported = undefined;
+      this._importError = undefined;
     }
   }
 
@@ -74,9 +83,17 @@ class RecipeForm extends LitElement {
 
   render() {
     const { t, recipe } = this;
+    const imported = this._imported;
     return html`
       <form @submit=${this._submit} @keydown=${this._keydown}>
-        <h1>${recipe ? t("edit") : t("new_recipe")}</h1>
+        <h1>${t(recipe ? "edit" : "new_recipe")}</h1>
+        ${
+          imported
+            ? html`<p class="notice" role="status">
+                ${t("import_done")} ${imported.imageFailed ? t("import_no_photo") : nothing}
+              </p>`
+            : nothing
+        }
         ${this._photoField()} ${this._field("titel", t("title"), { required: true, maxlength: 200 })}
         ${this._textarea("beschreibung", t("description"), 2)}
         <div class="pair">
@@ -91,12 +108,12 @@ class RecipeForm extends LitElement {
         </fieldset>
 
         ${this._textarea("schritte", t("steps"), 6, t("steps_hint"))}
-        ${this._field("quelle_url", t("source_link"), { type: "url", placeholder: "https://" })}
+        ${this._linkField()}
         ${this._error ? html`<p class="alert error" role="alert">${this._error}</p>` : nothing}
 
         <div class="bar">
           <button type="button" ?disabled=${this._busy} @click=${this._cancel}>${t("cancel")}</button>
-          <button class="primary" ?disabled=${this._busy}>${t("save")}</button>
+          <button class="primary" ?disabled=${this._busy || this._importing}>${t("save")}</button>
         </div>
         ${
           recipe
@@ -108,6 +125,56 @@ class RecipeForm extends LitElement {
       </form>
       ${this._dialog()}
     `;
+  }
+
+  _linkField() {
+    const { t } = this;
+    return html`<div class="link">
+      ${this._field("quelle_url", t("source_link"), { type: "url", placeholder: "https://", hint: t("import_hint") })}
+      <button
+        type="button"
+        aria-label=${t("import_label")}
+        ?disabled=${this._busy || this._importing || !this._fields.quelle_url.trim()}
+        @click=${this._import}
+      >
+        ${t(this._importing ? "import_running" : "import_start")}
+      </button>
+      ${this._importError ? html`<p class="alert" role="alert">${this._importError}</p>` : nothing}
+    </div>`;
+  }
+
+  async _import() {
+    const { t } = this;
+    const url = linkIn(this._fields.quelle_url);
+    this._importError = url ? undefined : t("import_invalid_url");
+    if (!url) return;
+    this._importing = true;
+    try {
+      const imported = await this.onImport(url);
+      if (!this.isConnected) return;
+      if (!this.recipe && !this._edited) {
+        this._fill(imported);
+        return;
+      }
+      this._question = {
+        title: t("import_question"),
+        warning: t("import_warning"),
+        action: t("import_replace"),
+        run: () => this._fill(imported),
+      };
+    } catch (error) {
+      const key = error.translation_key ?? "";
+      this._importError = key.startsWith("import_") ? t(key) : `${t("import_failed")}: ${error.message ?? error}`;
+    } finally {
+      this._importing = false;
+    }
+  }
+
+  _fill(imported) {
+    this._fields = fieldsOf(imported.recipe, this.language);
+    this._setPhoto(imported.photo);
+    this._edited = false;
+    this._imported = imported;
   }
 
   _photoField() {
@@ -157,12 +224,14 @@ class RecipeForm extends LitElement {
     this._photo = photo;
     this._photoError = undefined;
     this._dirty = true;
+    this._edited = true;
   }
 
-  _field(name, label, { type = "text", required = false, maxlength, placeholder = "" } = {}) {
+  _field(name, label, { type = "text", required = false, maxlength, placeholder = "", hint } = {}) {
     const number = type === "number";
     return html`<label>
       <span>${label}${required ? " *" : ""}</span>
+      ${hint ? html`<small class="muted">${hint}</small>` : nothing}
       <input
         name=${name}
         type=${type}
@@ -248,11 +317,18 @@ class RecipeForm extends LitElement {
     if (changed.has("_error") && this._error) {
       this.renderRoot.querySelector(".error").scrollIntoView({ block: "center" });
     }
+    if (changed.has("_importError") && this._importError) {
+      this.renderRoot.querySelector(".link .alert").scrollIntoView({ block: "center" });
+    }
+    if (changed.has("_imported") && this._imported) {
+      this.renderRoot.querySelector("h1").scrollIntoView({ block: "center" });
+    }
   }
 
   _set(name, value) {
     this._fields = { ...this._fields, [name]: value };
     this._dirty = true;
+    if (name !== "quelle_url") this._edited = true;
   }
 
   _setRow(index, field, value) {
@@ -377,6 +453,10 @@ class RecipeForm extends LitElement {
       legend {
         font-weight: 600;
       }
+      input,
+      textarea {
+        scroll-margin-block: 90px;
+      }
       .pair {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -433,6 +513,20 @@ class RecipeForm extends LitElement {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
+      }
+      .link {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 8px;
+      }
+      .link .alert {
+        grid-column: 1 / -1;
+      }
+      .notice {
+        padding: 12px 14px;
+        border: 1px solid var(--primary-color);
+        border-radius: 10px;
       }
       .bar {
         position: sticky;

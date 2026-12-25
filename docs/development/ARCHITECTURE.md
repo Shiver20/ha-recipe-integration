@@ -7,6 +7,8 @@ This document describes the technical architecture of the Recipe Collection cust
 ```text
 custom_components/recipe_collection/
 ├── __init__.py              # Registers commands and files, loads the recipes, shows the page
+├── api/                     # Downloads, without Home Assistant
+│   └── client.py            # RecipePageClient, for public addresses only
 ├── config_flow.py           # Config flow entry point
 ├── config_flow_handler/     # Setup with one confirmation, and the options
 ├── const.py                 # The domain
@@ -15,8 +17,10 @@ custom_components/recipe_collection/
 ├── frontend/                # The recipe page
 │   ├── panel.py             # Serves the files and adds the page to the sidebar
 │   └── www/                 # JavaScript, texts and the vendored Lit
-├── logic/                   # Data model, without Home Assistant
-│   └── recipe.py            # Recipe and Ingredient
+├── logic/                   # Data model and import, without Home Assistant
+│   ├── ingredient_text.py   # Splits "2 Dose/n Kokosmilch" into amount, unit and name
+│   ├── recipe.py            # Recipe and Ingredient
+│   └── recipe_page.py       # Finds the recipe in a web page
 ├── manifest.json            # Integration metadata
 ├── storage/                 # Persistence
 │   ├── images.py            # Shrinks, writes and deletes the photos
@@ -26,12 +30,13 @@ custom_components/recipe_collection/
 └── web_api/                 # What the recipe page calls
     ├── entry.py             # Finds the loaded entry or answers with an error
     ├── images.py            # Views to upload and show photos, and their signed addresses
+    ├── link_import.py       # Command to read a recipe from a link
     ├── recipes.py           # Commands for recipes
     └── shopping_list.py     # Commands for the chosen to-do list
 ```
 
-The full set of permitted packages is in [`AGENTS.md`](../../AGENTS.md); the ones missing here, such as `api/`, are
-created when a stage of [the plan](../PLAN.md) needs them.
+The full set of permitted packages is in [`AGENTS.md`](../../AGENTS.md); the ones missing here, such as
+`coordinator/`, are created when something needs them.
 
 ## Core Components
 
@@ -82,6 +87,26 @@ An update replaces the fields it names and keeps the others. The schemas refuse 
 The items go through the `todo.add_item` action in the name of the user, so that user's permissions apply. A to-do list
 takes one item at a time, which is why a failure can leave some of them on it.
 
+### Import from a link
+
+| Command                    | Payload | Result                                                                       |
+| -------------------------- | ------- | ---------------------------------------------------------------------------- |
+| `recipe_collection/import` | `url`   | `recipe`, `image` as JPEG in Base64 or null, and `image_failed` if it failed |
+
+The command stores nothing. The form is filled with the result, and saving takes the same path as for a recipe entered
+by hand.
+
+1. `api/` downloads the page. `RecipePageClient` checks the IP address whenever a connection is opened, so redirects and
+   names cannot lead into the home network. Time, size and the number of redirects are limited.
+2. `logic/recipe_page.py` finds the recipe with `recipe-scrapers` and removes what Chefkoch adds to its texts.
+3. A link to Chefkoch can carry a number of portions. The recipe data of such a page names those portions but keeps the
+   original amounts, so the page is downloaded without them and the amounts are converted here. If one amount is not a
+   clear number, the recipe keeps its original portions.
+4. `logic/ingredient_text.py` splits each ingredient. If an amount is not one clear number, only `originaltext` is set.
+5. `api/` downloads the photo, and `storage/` shrinks it. A recipe whose photo fails still arrives.
+
+A failure reaches the page as a translation key, `import_` and the reason, for which the page has its own text.
+
 ### Photos over HTTP
 
 | Request                                               | Purpose                                          |
@@ -123,9 +148,9 @@ hassfest accepts no keys of our own there. A component property must never carry
 
 ```text
 Recipe page ──WebSocket──▶ web_api/ ──▶ storage/ ──▶ .storage/recipe_collection.recipes
-                                           │
-                                           ▼
-                                        logic/
+                               │           │
+                               ▼           ▼
+   recipe site ◀── api/ ◀── import ──▶  logic/
 ```
 
 There are no entities, and therefore no coordinator. The first entity brings one, which reads from `storage/`.
@@ -185,7 +210,9 @@ place of the package.
 
 ## Testing Strategy
 
-- **Data model:** plain functions, without Home Assistant
+- **Data model and import:** plain functions, without Home Assistant; the Chefkoch page in `tests/fixtures/` is
+  written by hand in the structure of the site, because real pages are under copyright
+- **Downloads:** against a server on the same computer, never the internet
 - **Commands:** through a real WebSocket connection, with the storage replaced by the `hass` fixture
 - **Persistence:** two Home Assistant instances, one after the other, on the same directory
 - **Page:** its functions in Node.js through `tests/frontend/page.test.mjs`; layout and clicks have no automated test
@@ -194,5 +221,6 @@ Tests mirror the source structure under `tests/`.
 
 ## Dependencies
 
-The integration needs Home Assistant 2026.12 or newer and no further packages. Development dependencies are in
+The integration needs Home Assistant 2026.12 or newer and `recipe-scrapers`, pinned to the same version in
+`manifest.json` and `requirements.txt`. Development dependencies are in
 `requirements_dev.txt` and `requirements_test.txt`.

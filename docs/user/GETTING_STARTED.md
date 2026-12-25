@@ -6,7 +6,7 @@ Recipe Collection adds a page for your own recipes to the Home Assistant sidebar
 
 - Home Assistant 2026.12 or newer
 
-You need no account, no device, and no internet connection.
+You need no account and no device. An internet connection is only needed to import recipes from a website.
 
 ## Installation
 
@@ -40,6 +40,18 @@ The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assist
 
 [EXAMPLES.md](./EXAMPLES.md) shows which amounts the form understands.
 
+## Import a recipe from a link
+
+1. Copy the address of a recipe, for example from Chefkoch.
+2. Open **Recipes** in the sidebar and select **New**.
+3. Paste the address into **Link to the source** and select **Load**.
+4. Check the recipe. Nothing is saved yet, and you can change everything.
+5. Select **Save**.
+
+The photo comes along if the page has one. Many other recipe sites work too. If the form already has entries, the page asks before it replaces them.
+
+If you chose a number of portions on Chefkoch before you copied the address, the amounts are converted to it. If the recipe has an amount that is not one clear number, such as `2-3 onions`, you get the original portions and amounts instead.
+
 ## Removing the integration
 
 1. Go to **Settings** > **Devices & services** > **Recipe Collection**.
@@ -66,6 +78,19 @@ A page that was open during the update keeps its old version. Reload the browser
 ### A photo cannot be opened
 
 The form accepts every format your browser can show. Photos in the HEIC format of an iPhone usually open only on Apple devices. On other devices, choose a JPEG, PNG, or WebP file.
+
+### A recipe cannot be imported
+
+The form shows the reason below the link:
+
+- **No recipe on the page**: The page has no recipe in a format the integration can read. Check that the link leads to one recipe and not to a list or a search.
+- **The page refuses the request**: Some sites block automated requests. Try again later or enter the recipe by hand.
+- **The page cannot be reached**: Check the link in your browser and the internet connection of Home Assistant.
+- **The address is not allowed**: Addresses inside your home network are blocked for your safety.
+
+### An imported ingredient has no amount
+
+Amounts that are not one clear number, such as `2-3 onions`, stay as the website wrote them. Enter an amount in the form if you want to convert the ingredient.
 
 ### Ingredients do not arrive on the shopping list
 
