@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/Shiver20/ha-recipe-integration/compare/v0.1.4...v0.1.5) (2026-12-29)
+
+
+### 🎉 What's new
+
+* **frontend:** sort recipes into categories and filter by them ([#15](https://github.com/Shiver20/ha-recipe-integration/issues/15)) ([dd57e16](https://github.com/Shiver20/ha-recipe-integration/commit/dd57e168052d07addca2120fd98884d1eef1dbb1))
+
 ## [0.1.4](https://github.com/Shiver20/ha-recipe-integration/compare/v0.1.3...v0.1.4) (2026-12-29)
 
 
