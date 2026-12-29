@@ -1,4 +1,5 @@
-const normalize = (text) =>
+/** Reduce a text to what counts when two are compared: neither case nor accents. */
+export const normalize = (text) =>
   text
     .toLowerCase()
     .replaceAll("ß", "ss")

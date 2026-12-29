@@ -21,7 +21,8 @@ Recipe Collection adds a page for your own recipes to the Home Assistant sidebar
 - **Import from a link**: Paste a link from Chefkoch or another recipe site, check the result, and save it together with its photo.
 - **Shopping list**: Choose the number of portions, clear what you have at home, and put the rest on a to-do list in Home Assistant.
 - **Photos**: Take a picture with your phone or choose one from the gallery. Only people who are signed in can see it.
-- **Search**: Find recipes by title or ingredient.
+- **Categories**: Sort recipes into starters, main courses, desserts, drinks, and more, or add your own categories.
+- **Search**: Find recipes by title, ingredient, or category.
 - **For the whole household**: Everyone who can sign in can add, edit, and delete recipes.
 - **For phone and computer**: The page adapts to the screen and follows your Home Assistant theme, in English or German.
 

@@ -69,6 +69,19 @@ export const styles = css`
   .danger {
     color: var(--error-color);
   }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    flex: none;
+    max-width: 100%;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
   .danger.primary {
     background: var(--error-color);
     color: #fff;
