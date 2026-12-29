@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/Shiver20/ha-recipe-integration/compare/v0.1.3...v0.1.4) (2026-12-29)
+
+
+### 🐛 Fixed
+
+* **images:** use far less memory for large photos ([#11](https://github.com/Shiver20/ha-recipe-integration/issues/11)) ([68747a9](https://github.com/Shiver20/ha-recipe-integration/commit/68747a9ad23bb6fbb82d7bc4c1c820dd32c6aa5a))
+
 ## [0.1.3](https://github.com/Shiver20/ha-recipe-integration/compare/v0.1.2...v0.1.3) (2026-12-25)
 
 
