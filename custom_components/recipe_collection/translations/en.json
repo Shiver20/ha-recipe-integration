@@ -14,7 +14,7 @@
       "message": "The photo could not be written to disk."
     },
     "image_too_large": {
-      "message": "The photo has more than 50 megapixels."
+      "message": "The photo is too large. The limit is 50 megapixels, or 25 for PNG and WebP files."
     },
     "import_blocked": {
       "message": "This link leads into a home network. Only public websites can be imported."

@@ -14,7 +14,7 @@
       "message": "Das Foto konnte nicht auf die Festplatte geschrieben werden."
     },
     "image_too_large": {
-      "message": "Das Foto hat mehr als 50 Megapixel."
+      "message": "Das Foto ist zu groß. Erlaubt sind 50 Megapixel, bei PNG- und WebP-Dateien 25."
     },
     "import_blocked": {
       "message": "Dieser Link führt in ein Heimnetz. Es lassen sich nur öffentliche Webseiten importieren."

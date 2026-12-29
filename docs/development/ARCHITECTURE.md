@@ -63,6 +63,9 @@ A photo becomes two JPEG files in `<config>/recipe_collection/images`, one for t
 recipe's `bild` holds their ID. Only pixels are copied, so no metadata survives. A new photo gets a new ID, and the old
 files are deleted once the recipe refers to the new ones.
 
+A JPEG is decoded at a reduced size, because a large one would take hundreds of megabytes in full. PNG and WebP cannot be
+read that way, so their limit is 25 megapixels instead of 50.
+
 Removing the config entry leaves the files in place. Adding the integration again brings the recipes back.
 
 ### WebSocket commands

@@ -12,14 +12,19 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.ulid import ulid_now
 
 if TYPE_CHECKING:
+    from PIL.ImageFile import ImageFile
+
     from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 
 FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_PIXELS = 50_000_000
+# Only a JPEG can be decoded at a reduced size; these take their full size in memory, WebP several times over.
+MAX_PIXELS_UNREDUCED = 25_000_000
+UNREDUCED_FORMATS = ("PNG", "WEBP")
 QUALITY = 82
-SIZES = {"tile": 480, "full": 1600}
+SIZES = {"full": 1600, "tile": 480}
 
 
 class ImageError(HomeAssistantError):
@@ -28,6 +33,18 @@ class ImageError(HomeAssistantError):
     def __init__(self, translation_key: str) -> None:
         """Choose the message."""
         super().__init__(translation_domain=DOMAIN, translation_key=translation_key)
+
+
+def _reduce(source: ImageFile, edge: int) -> Image.Image:
+    """Return the photo upright and within a square, without unpacking more of it than needed."""
+    # Pillow would pick the scale by the shorter side, and read most landscape photos in full.
+    factor = 2 * edge / max(source.size)
+    source.draft(None, (max(1, int(source.width * factor)), max(1, int(source.height * factor))))
+    image: Image.Image = source
+    if source.mode in ("1", "P"):
+        image = source.convert("RGBA" if source.has_transparency_data else "RGB")
+    image.thumbnail((edge, edge))
+    return ImageOps.exif_transpose(image).convert("RGBA")
 
 
 def shrink(data: bytes) -> dict[str, bytes]:
@@ -45,18 +62,18 @@ def shrink(data: bytes) -> dict[str, bytes]:
     """
     try:
         with Image.open(BytesIO(data), formats=FORMATS) as source:
-            if source.width * source.height > MAX_PIXELS:
+            limit = MAX_PIXELS_UNREDUCED if source.format in UNREDUCED_FORMATS else MAX_PIXELS
+            if source.width * source.height > limit:
                 raise ImageError("image_too_large")
-            upright = ImageOps.exif_transpose(source).convert("RGBA")
+            image = _reduce(source, max(SIZES.values()))
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as err:
         raise ImageError("image_invalid") from err
 
     files = {}
     for name, edge in SIZES.items():
-        copy = upright.copy()
-        copy.thumbnail((edge, edge))
-        clean = Image.new("RGB", copy.size, "white")
-        clean.paste(copy, mask=copy)
+        image.thumbnail((edge, edge))
+        clean = Image.new("RGB", image.size, "white")
+        clean.paste(image, mask=image)
         buffer = BytesIO()
         clean.save(buffer, "JPEG", quality=QUALITY, optimize=True)
         files[name] = buffer.getvalue()
