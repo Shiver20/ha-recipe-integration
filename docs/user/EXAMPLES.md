@@ -41,4 +41,4 @@ Mix everything and serve right away.
 
 ## Search
 
-The search finds words in titles and ingredients. With several words, a recipe has to contain all of them: `soup pumpkin` finds a soup with pumpkin. Accents and capital letters make no difference.
+The search finds words in titles, ingredients, and categories. With several words, a recipe has to contain all of them: `soup pumpkin` finds a soup with pumpkin. Accents and capital letters make no difference.

@@ -1,3 +1,4 @@
+import { addCategory, allCategories, hasCategory, toggleCategory } from "./categories.js";
 import { define } from "./define.js";
 import { icon } from "./icons.js";
 import { emptyRow, fromRow, isEmptyRow, parseAmount, toRow } from "./ingredients.js";
@@ -14,6 +15,8 @@ const blank = () => ({
   zeit_minuten: "",
   schritte: "",
   quelle_url: "",
+  tags: [],
+  own_category: "",
   rows: [emptyRow()],
 });
 
@@ -24,8 +27,13 @@ const fieldsOf = (recipe, language) => ({
   zeit_minuten: recipe.zeit_minuten ?? "",
   schritte: recipe.schritte.join("\n"),
   quelle_url: recipe.quelle_url ?? "",
+  tags: recipe.tags ?? [],
+  own_category: "",
   rows: [...recipe.zutaten.map((ingredient) => toRow(ingredient, language)), emptyRow()],
 });
+
+// An import leaves these alone, so it does not have to ask before it replaces the rest.
+const KEPT_ON_IMPORT = ["quelle_url", "tags", "own_category"];
 
 /**
  * The form to add or edit a recipe.
@@ -39,6 +47,7 @@ class RecipeForm extends LitElement {
     recipe: { attribute: false },
     t: { attribute: false },
     language: { attribute: false },
+    categories: { attribute: false },
     onImport: { attribute: false },
     onSave: { attribute: false },
     onSavePhoto: { attribute: false },
@@ -110,6 +119,7 @@ class RecipeForm extends LitElement {
           ${this._field("portionen", t("portions"), { type: "number" })}
           ${this._field("zeit_minuten", t("time"), { type: "number" })}
         </div>
+        ${this._categoryField()}
 
         <fieldset>
           <legend>${t("ingredients")}</legend>
@@ -135,6 +145,58 @@ class RecipeForm extends LitElement {
       </form>
       ${this._dialog()}
     `;
+  }
+
+  _categoryField() {
+    const { t } = this;
+    const { tags, own_category } = this._fields;
+    return html`<fieldset>
+      <legend>${t("categories")}</legend>
+      <div class="chips">
+        ${allCategories(this.categories, tags, this.language).map((name) => {
+          const chosen = hasCategory(tags, name);
+          return html`<button
+            type="button"
+            class="chip ${chosen ? "primary" : ""}"
+            aria-pressed=${chosen}
+            @click=${() => this._set("tags", toggleCategory(tags, name))}
+          >
+            ${name}
+          </button>`;
+        })}
+      </div>
+      <div class="own-category">
+        <input
+          name="own_category"
+          aria-label=${t("own_category")}
+          placeholder=${t("own_category")}
+          maxlength="40"
+          enterkeyhint="done"
+          autocomplete="off"
+          .value=${own_category}
+          @input=${(event) => this._set("own_category", event.target.value)}
+        />
+        <button
+          type="button"
+          aria-label=${t("add_category")}
+          ?disabled=${!own_category.trim()}
+          @click=${this._addCategory}
+        >
+          ${icon("plus")}
+        </button>
+      </div>
+    </fieldset>`;
+  }
+
+  /** Return the chosen categories with the one still in the text field, which people forget to add. */
+  _chosenCategories() {
+    return addCategory(this._fields.tags, this._fields.own_category, this.categories);
+  }
+
+  _addCategory() {
+    this._set("tags", this._chosenCategories());
+    this._set("own_category", "");
+    this.renderRoot.querySelector("[name=own_category]").focus();
   }
 
   _linkField() {
@@ -181,7 +243,8 @@ class RecipeForm extends LitElement {
   }
 
   _fill(imported) {
-    this._fields = fieldsOf(imported.recipe, this.language);
+    const kept = { tags: this._fields.tags, own_category: this._fields.own_category };
+    this._fields = { ...fieldsOf(imported.recipe, this.language), ...kept };
     this._setPhoto(imported.photo);
     this._edited = false;
     this._imported = imported;
@@ -335,7 +398,7 @@ class RecipeForm extends LitElement {
   _set(name, value) {
     this._fields = { ...this._fields, [name]: value };
     this._dirty = true;
-    if (name !== "quelle_url") this._edited = true;
+    if (!KEPT_ON_IMPORT.includes(name)) this._edited = true;
   }
 
   /** Any change can settle a complaint about another field, and the browser submits no form that has one. */
@@ -363,6 +426,10 @@ class RecipeForm extends LitElement {
   _keydown(event) {
     if (event.key !== "Enter" || event.isComposing || event.target.localName !== "input") return;
     event.preventDefault();
+    if (event.target.name === "own_category" && event.target.value.trim()) {
+      this._addCategory();
+      return;
+    }
     const rows = this.renderRoot.querySelectorAll(".row");
     if (event.target.className === "name" && event.target.closest(".row") === rows[rows.length - 1]) {
       this._addRow();
@@ -396,6 +463,7 @@ class RecipeForm extends LitElement {
         zutaten: fields.rows.filter((row) => !isEmptyRow(row)).map((row) => fromRow(row, this.language)),
         schritte: toLines(fields.schritte),
         quelle_url: fields.quelle_url.trim() || null,
+        tags: this._chosenCategories(),
       });
       // Remembered, so that another try after a failed photo does not create the recipe twice.
       this._savedId = saved.id;
@@ -519,6 +587,11 @@ class RecipeForm extends LitElement {
       }
       fieldset > button {
         justify-self: start;
+      }
+      .own-category {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
       }
       .photo {
         display: grid;

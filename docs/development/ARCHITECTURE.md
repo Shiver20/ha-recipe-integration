@@ -144,12 +144,16 @@ and still load a new version at once.
 | `ingredients.js`          | Reads, shows and converts amounts, without any interface      |
 | `photo.js`                | Turns the chosen file into a JPEG, and keeps signed addresses |
 | `recipes.js`              | Search, and the picture for a recipe without a photo          |
+| `categories.js`           | The categories the page offers, and which recipes use         |
 | `strings/<language>.json` | Texts of the page, and the title in the sidebar               |
 | `vendor/`                 | Lit 3.3.3, unchanged except for its source map reference      |
 
 There is no build step: the browser loads the files as they are. The texts are not in `translations/`, because
 hassfest accepts no keys of our own there. A component property must never carry the name of a DOM method: Lit calls
 `remove()` on the form when the user leaves it, and a property of that name would run instead.
+
+Categories are stored as plain text in the field `tags`. The ones the page always offers come from its texts, in the
+language of the user who chooses them; whatever else is in `tags` counts as the household's own category.
 
 Home Assistant answers with errors in English and names the translation, which `errors.js` looks up in
 `translations/`. The back button cannot be stopped: browsers call the listeners on `window` in the order they were

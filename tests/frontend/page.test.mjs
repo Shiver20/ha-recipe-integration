@@ -9,6 +9,7 @@ const read = (name) => readFileSync(new URL(name, WWW), "utf8");
 const { amountText, emptyRow, fromRow, hasFixedAmount, isEmptyRow, parseAmount, scale, shoppingItem, toRow } =
   await load("ingredients.js");
 const { findRecipes, illustrate, linkIn, siteOf, toLines } = await load("recipes.js");
+const { addCategory, allCategories, presetCategories, toggleCategory, usedCategories } = await load("categories.js");
 
 const recipe = (titel, zutaten = [], tags = []) => ({ id: titel, titel, zutaten, tags });
 
@@ -80,6 +81,40 @@ test("the search covers titles, ingredients and tags, ignores accents and sorts"
   assert.deepEqual(found("suppe hokk"), ["Kürbissuppe"]);
   assert.deepEqual(found("herbst"), ["Kürbissuppe"]);
   assert.deepEqual(found("suppe quark"), []);
+});
+
+test("the presets come first, then the user's own categories, each only once", () => {
+  const own = ["Vegan", "suppe", "Grillen", "vegan"];
+  assert.deepEqual(allCategories(["Vorspeise", "Suppe"], own, "de"), ["Vorspeise", "Suppe", "Grillen", "vegan"]);
+});
+
+test("only categories that have a recipe can be used as a filter", () => {
+  const recipes = [recipe("Kürbissuppe", [], ["Vorspeise", "SUPPE"]), recipe("Steak", [], ["Grillen"]), recipe("Brot")];
+  const used = usedCategories(["Vorspeise", "Suppe", "Salat"], recipes, "de");
+  assert.deepEqual(used, ["Vorspeise", "Suppe", "Grillen"]);
+  assert.deepEqual(usedCategories(["Suppe"], [recipe("Brot")], "de"), []);
+});
+
+test("a typed category takes the spelling of a known one and is chosen only once", () => {
+  assert.deepEqual(addCategory([], " getrank ", ["Getränk"]), ["Getränk"]);
+  assert.deepEqual(addCategory(["Suppe"], "Für  Gäste", ["Suppe"]), ["Suppe", "Für Gäste"]);
+  assert.deepEqual(addCategory(["Suppe"], "suppe", ["Suppe"]), ["Suppe"]);
+  assert.deepEqual(addCategory(["Suppe"], "  ", ["Suppe"]), ["Suppe"]);
+});
+
+test("choosing a category again removes it, in whatever spelling it was saved", () => {
+  assert.deepEqual(toggleCategory(["Suppe"], "Salat"), ["Suppe", "Salat"]);
+  assert.deepEqual(toggleCategory(["suppe", "Salat"], "Suppe"), ["Salat"]);
+});
+
+test("every preset category has a name in every language", () => {
+  for (const name of readdirSync(new URL("strings/", WWW))) {
+    const strings = JSON.parse(read(`strings/${name}`));
+    const names = presetCategories((key) => strings[key]);
+    assert.ok(names.every(Boolean), name);
+    assert.equal(allCategories(names, [], "en").length, names.length, name);
+    assert.equal(names.length, Object.keys(strings).filter((key) => key.startsWith("category_")).length, name);
+  }
 });
 
 test("the picture follows the last part of a compound", () => {

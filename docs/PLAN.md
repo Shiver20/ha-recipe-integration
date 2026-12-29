@@ -25,6 +25,7 @@ Eine Custom Integration mit eigener Seite in der Seitenleiste. Rezepte lassen si
 | Einkaufsliste | Aktion `todo.add_item`, Zielliste einstellbar                 | Funktioniert mit verschiedenen To-do-Listen                             |
 | Rechte        | Alle angemeldeten Nutzer dürfen Rezepte bearbeiten            | Nicht nur Admins sollen Rezepte pflegen                                 |
 | Aufbau        | `logic/`, `storage/`, `web_api/`, `frontend/`                 | [Begründung](development/decisions/20261224-local-collection-layout.md) |
+| Kategorien    | Mehrere je Rezept, Vorschläge und eigene, im Feld `tags`      | Eine Suppe kann Vorspeise und Hauptgericht sein                         |
 
 Neue Entscheidungen hier ergänzen, damit sie nicht in jeder Sitzung neu diskutiert werden.
 
@@ -90,15 +91,18 @@ Neue Entscheidungen hier ergänzen, damit sie nicht in jeder Sitzung neu diskuti
 
 **Fertig, wenn:** Fünf verschiedene Chefkoch-Rezepte korrekt ankommen.
 
+### 6. Kategorien
+
+- [ ] Kategorien im Formular antippen, eigene dazuschreiben
+- [ ] Rezepte in der Kachelansicht nach Kategorie filtern
+
+**Fertig, wenn:** Ich mit einem Tippen nur die Nachspeisen sehe.
+
 ## Risiken
 
 - **Chefkoch blockiert oder ändert die Seite:** Manuelle Eingabe funktioniert immer.
 - **Zutaten lassen sich nicht zerlegen:** Originaltext anzeigen und unverändert auf die Liste setzen.
 - **Home-Assistant-Update bricht etwas:** Tests vor jedem Update laufen lassen.
-
-## Offene Fragen
-
-- [ ] Welche Tags oder Kategorien brauche ich wirklich?
 
 ## Ideen für später
 

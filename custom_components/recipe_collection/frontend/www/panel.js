@@ -1,3 +1,4 @@
+import { allCategories, hasCategory, presetCategories, usedCategories } from "./categories.js";
 import { define } from "./define.js";
 import { translateError } from "./errors.js";
 import { icon } from "./icons.js";
@@ -32,6 +33,7 @@ class RecipeCollectionPanel extends LitElement {
     _shoppingList: { state: true },
     _error: { state: true },
     _query: { state: true },
+    _category: { state: true },
   };
 
   constructor() {
@@ -206,6 +208,7 @@ class RecipeCollectionPanel extends LitElement {
       .recipe=${recipe}
       .t=${t}
       .language=${this._language}
+      .categories=${this._allCategories()}
       .onImport=${(url) => this._import(url)}
       .onSave=${(savedId, fields) => this._save(savedId, fields)}
       .onSavePhoto=${(savedId, photo) => this._savePhoto(savedId, photo)}
@@ -232,9 +235,32 @@ class RecipeCollectionPanel extends LitElement {
     </a>`;
   }
 
+  _allCategories() {
+    const own = this._recipes.flatMap((recipe) => recipe.tags);
+    return allCategories(presetCategories(this._t), own, this._language);
+  }
+
+  /** `category` is undefined for all recipes, which is also what a chosen one becomes once no recipe has it. */
+  _filter(categories, category) {
+    const chip = (label, value) =>
+      html`<button
+        class="chip ${value === category ? "primary" : ""}"
+        aria-pressed=${value === category}
+        @click=${() => (this._category = value)}
+      >
+        ${label}
+      </button>`;
+    return html`<div class="chips filter" role="group" aria-label=${this._t("categories")}>
+      ${chip(this._t("all_categories"))} ${categories.map((name) => chip(name, name))}
+    </div>`;
+  }
+
   _list() {
     const t = this._t;
-    const found = findRecipes(this._recipes, this._query, this._language);
+    const categories = usedCategories(presetCategories(t), this._recipes, this._language);
+    const category = categories.find((name) => name === this._category);
+    const inCategory = category ? this._recipes.filter(({ tags }) => hasCategory(tags, category)) : this._recipes;
+    const found = findRecipes(inCategory, this._query, this._language);
     return html`
       <header>
         ${
@@ -259,12 +285,15 @@ class RecipeCollectionPanel extends LitElement {
                     @input=${(event) => (this._query = event.target.value)}
                   />
                 </div>
+                ${categories.length ? this._filter(categories, category) : nothing}
                 ${
                   found.length
                     ? html`<ul class="tiles">
                         ${found.map((recipe) => html`<li>${this._tile(recipe)}</li>`)}
                       </ul>`
-                    : html`<p class="message muted" role="status">${t("no_match", { query: this._query })}</p>`
+                    : html`<p class="message muted" role="status">
+                        ${t(category ? "no_match_in" : "no_match", { query: this._query, category })}
+                      </p>`
                 }`
             : this._message(t("empty"), t("empty_hint"), nothing)
         }
@@ -359,6 +388,7 @@ class RecipeCollectionPanel extends LitElement {
     const facts = [];
     if (recipe.zeit_minuten) facts.push(t("minutes", { count: recipe.zeit_minuten }));
     if (recipe.portionen && !recipe.zutaten.length) facts.push(t("portions_count", { count: recipe.portionen }));
+    if (recipe.tags.length) facts.push(recipe.tags.join(", "));
     if (recipe.quelle_url) {
       const link = html`<a href=${recipe.quelle_url} target="_blank" rel="noopener noreferrer"
         >${siteOf(recipe.quelle_url)}</a
@@ -417,6 +447,13 @@ class RecipeCollectionPanel extends LitElement {
       ul,
       ol {
         list-style: none;
+      }
+      .filter {
+        flex-wrap: nowrap;
+        margin: -4px -16px;
+        padding: 4px 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
       }
       .tiles {
         display: grid;
@@ -535,6 +572,9 @@ class RecipeCollectionPanel extends LitElement {
         text-align: center;
       }
       @container (min-width: 700px) {
+        .filter {
+          flex-wrap: wrap;
+        }
         .tiles {
           grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
           gap: 16px;

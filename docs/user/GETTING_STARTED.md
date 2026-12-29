@@ -40,6 +40,17 @@ The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assist
 
 [EXAMPLES.md](./EXAMPLES.md) shows which amounts the form understands.
 
+## Sort recipes into categories
+
+1. Open a recipe and select the pencil, or select **New**.
+2. Under **Categories**, select everything that fits. A soup can be a starter and a main course.
+3. If a category is missing, enter it under **Your own category** and select the plus sign. From then on, the form offers it for every recipe.
+4. Select **Save**.
+
+Above your recipes, the page shows a button for each category that has a recipe. Select one to see only its recipes, and **All** to see everything again. The search then looks only in the selected category.
+
+To remove one of your own categories, clear it in every recipe that has it.
+
 ## Import a recipe from a link
 
 1. Copy the address of a recipe, for example from Chefkoch.
@@ -48,7 +59,7 @@ The page appears in the sidebar as **Recipes**, or as **Rezepte** if Home Assist
 4. Check the recipe. Nothing is saved yet, and you can change everything.
 5. Select **Save**.
 
-The photo comes along if the page has one. Many other recipe sites work too. If the form already has entries, the page asks before it replaces them.
+The photo comes along if the page has one. Many other recipe sites work too. If the form already has entries, the page asks before it replaces them. The categories you selected stay.
 
 If you chose a number of portions on Chefkoch before you copied the address, the amounts are converted to it. If the recipe has an amount that is not one clear number, such as `2-3 onions`, you get the original portions and amounts instead.
 
